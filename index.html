@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#070b14">
+  <meta name="description" content="LAST SLIVER — Slice your floating island; the heavier half plunges. Time near-exploding bombs to inflate your island back.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="LAST SLIVER">
+  <meta property="og:description" content="Slice your floating island; the heavier half plunges. Time near-exploding bombs to inflate your island back.">
+  <title>LAST SLIVER</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./engine.js"></script>
+  <script defer src="./audio.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <strong id="brandTitle" dir="auto">LAST SLIVER</strong>
+        <small id="version" class="badge" dir="ltr"></small>
+        <span class="byline" dir="ltr">by TaiOne</span>
+      </div>
+      <div class="controls">
+        <button id="muteBtn" class="icon-btn" type="button" aria-label="Sound">🔊</button>
+        <select id="language" aria-label="Language"></select>
+        <button id="help" class="icon-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="hud" aria-label="Status">
+      <div class="mode-pills" role="group" aria-label="Mode">
+        <button id="modeEndless" class="pill active" type="button">Endless</button>
+        <button id="modeDaily" class="pill" type="button">Daily</button>
+      </div>
+      <div class="stats">
+        <div class="stat stat-area">
+          <span class="stat-label" id="lblArea">ISLAND</span>
+          <strong class="stat-val" id="valArea" dir="ltr">100%</strong>
+        </div>
+        <div class="stat">
+          <span class="stat-label" id="lblTime">TIME</span>
+          <strong class="stat-val" id="valTime" dir="ltr">0.0s</strong>
+        </div>
+        <div class="stat">
+          <span class="stat-label" id="lblScore">SCORE</span>
+          <strong class="stat-val" id="valScore" dir="ltr">0</strong>
+        </div>
+        <div class="stat stat-best">
+          <span class="stat-label" id="lblBest">BEST</span>
+          <strong class="stat-val" id="valBest" dir="ltr">0</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="arena-wrap" id="arenaWrap">
+      <canvas id="arena" width="600" height="600" aria-label="LAST SLIVER Arena"></canvas>
+      <div class="lowest-badge" id="lowestBadge" hidden></div>
+
+      <!-- Start Overlay -->
+      <div class="overlay" id="startOverlay">
+        <div class="card">
+          <p class="eyebrow" id="startEyebrow">HEAVIER HALF PLUNGES</p>
+          <h1 class="hero-title" id="startTitle">LAST SLIVER</h1>
+          <p class="hero-desc" id="startDesc">
+            Drag to slice the floating island. The heavier side (island + bombs) falls into the abyss.
+            Cut bombs at ≤ 0.8s so their mid-air blast inflates your island back!
+          </p>
+          <ul class="tips" id="startTips">
+            <li id="tip1">⚖️ Preview dims &amp; warns the heavier falling side</li>
+            <li id="tip2">⚡ Cut ≤ 0.8s = Mid-air blast heals island</li>
+            <li id="tip3">✦ Cut ≤ 0.25s = GOD SLICE! Impact freeze + big heal</li>
+          </ul>
+          <div class="cta-row">
+            <button id="startBtn" class="btn-primary" type="button">PLAY</button>
+          </div>
+          <p class="sub-hint" id="startHint">Or drag directly across the island to begin</p>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div class="overlay" id="overOverlay" hidden>
+        <div class="card card-over">
+          <p class="eyebrow danger" id="overReason">ISLAND LOST</p>
+          <h2 class="over-title" id="overTitle">SLICE ENDED</h2>
+          <div class="over-grid">
+            <div class="sliver-box">
+              <canvas id="sliverCanvas" width="160" height="160" aria-label="Lowest survived island silhouette"></canvas>
+              <span class="sliver-cap" id="sliverCaption">Lowest: 100%</span>
+            </div>
+            <div class="over-metrics">
+              <div class="metric">
+                <span id="mScoreLbl">SCORE</span>
+                <strong id="mScoreVal" dir="ltr">0</strong>
+              </div>
+              <div class="metric">
+                <span id="mTimeLbl">SURVIVED</span>
+                <strong id="mTimeVal" dir="ltr">0.0s</strong>
+              </div>
+              <div class="metric">
+                <span id="mComboLbl">MAX COMBO</span>
+                <strong id="mComboVal" dir="ltr">0×</strong>
+              </div>
+              <div class="metric">
+                <span id="mGodLbl">GOD SLICES</span>
+                <strong id="mGodVal" dir="ltr">0</strong>
+              </div>
+            </div>
+          </div>
+          <p class="over-record" id="overRecord" hidden></p>
+          <div class="cta-row">
+            <button id="retryBtn" class="btn-primary" type="button">PLAY AGAIN</button>
+          </div>
+          <div class="share-row">
+            <button id="copyBtn" class="btn-ghost" type="button">Copy Report</button>
+            <button id="shareBtn" class="btn-ghost" type="button">Share</button>
+          </div>
+          <span class="copy-toast" id="copyToast" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <div class="guide-rules" id="guideRules">
+      <h3 id="guideRulesTitle">How to Play</h3>
+      <p id="guideRulesBody">
+        Drag across the glowing island to cut it in two. Each bomb adds heavy weight.
+        The heavier half plunges into the abyss. Slice a bomb with ≤ 0.8s left to trigger a mid-air shockwave that inflates your island back; slice at ≤ 0.25s for a GOD SLICE!
+      </p>
+    </div>
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="last-sliver.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <p class="footer-by" dir="ltr">by TaiOne</p>
+      <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+    </footer>
+  </dialog>
+</body>
+</html>

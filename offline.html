@@ -1,0 +1,3395 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#070b14">
+  <meta name="description" content="LAST SLIVER — Slice your floating island; the heavier half plunges. Time near-exploding bombs to inflate your island back.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="LAST SLIVER">
+  <meta property="og:description" content="Slice your floating island; the heavier half plunges. Time near-exploding bombs to inflate your island back.">
+  <title>LAST SLIVER</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #070b14;
+  --surface: #0f172a;
+  --surface-2: #162238;
+  --ink: #ecf6ff;
+  --soft: #8fa6c2;
+  --accent: #38e8ff;
+  --accent-2: #fbbf24;
+  --danger: #ff4d6d;
+  --line: #23324d;
+  --radius: 14px;
+  --tap-min: 44px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+/* Keep the backdrop full-bleed and the header below the upper blur. */
+:root { --top-gap: 40px; }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 28px; }
+}
+@media (min-width: 760px) and (min-height: 680px) {
+  :root { --top-gap: 18px; }
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  background: radial-gradient(circle at 50% 25%, #0e1930 0%, #070b14 68%, #04070d 100%);
+  color: var(--ink);
+}
+
+body {
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(12px, env(safe-area-inset-right))
+           max(12px, env(safe-area-inset-bottom))
+           max(12px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+}
+
+.shell {
+  width: min(100%, 48rem);
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: 8px;
+  min-height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--top-gap) - max(12px, env(safe-area-inset-bottom)));
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.brand strong {
+  font-size: clamp(1rem, 3.6vw, 1.25rem);
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(56, 232, 255, 0.14);
+  border: 1px solid rgba(56, 232, 255, 0.35);
+  color: var(--accent);
+  white-space: nowrap;
+}
+.byline {
+  font-size: 0.75rem;
+  color: var(--soft);
+  white-space: nowrap;
+  user-select: text;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+button, select, #offline {
+  min-width: 40px;
+  min-height: 40px;
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 6px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.icon-btn {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+#language {
+  min-width: 6.2rem;
+  max-width: 8.6rem;
+  font-size: 0.88rem;
+  padding: 6px 8px;
+  white-space: nowrap;
+}
+button:active { filter: brightness(1.18); transform: translateY(1px); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 6px 10px;
+}
+
+.mode-pills {
+  display: inline-flex;
+  background: rgba(7, 11, 20, 0.8);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 2px;
+  gap: 2px;
+}
+.pill {
+  min-height: 32px;
+  min-width: auto;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--soft);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.pill.active {
+  background: rgba(56, 232, 255, 0.18);
+  color: var(--accent);
+}
+
+.stats {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 3vw, 22px);
+  flex: 1;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.15;
+}
+.stat-label {
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  color: var(--soft);
+  font-weight: 600;
+}
+.stat-val {
+  font-size: clamp(0.95rem, 2.8vw, 1.18rem);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.stat-area .stat-val {
+  color: var(--accent);
+}
+.stat-area.warn .stat-val {
+  color: var(--accent-2);
+}
+.stat-area.danger .stat-val {
+  color: var(--danger);
+}
+
+.arena-wrap {
+  position: relative;
+  width: 100%;
+  min-height: 360px;
+  height: 100%;
+  max-height: 76dvh;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: radial-gradient(circle at 50% 50%, #0d1a33 0%, #060a12 78%);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+#arena {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.lowest-badge {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(7, 11, 20, 0.72);
+  border: 1px solid rgba(251, 191, 36, 0.38);
+  color: var(--accent-2);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background: rgba(4, 7, 13, 0.68);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  z-index: 4;
+}
+.overlay[hidden] { display: none; }
+
+.card {
+  width: min(100%, 24rem);
+  max-height: 100%;
+  overflow-y: auto;
+  background: rgba(13, 21, 38, 0.94);
+  border: 1px solid rgba(56, 232, 255, 0.28);
+  border-radius: 18px;
+  padding: 18px 18px 16px;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+.eyebrow {
+  margin: 0 0 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+}
+.eyebrow.danger { color: var(--danger); }
+.hero-title, .over-title {
+  margin: 0 0 8px;
+  font-size: clamp(1.4rem, 5vw, 1.85rem);
+  letter-spacing: 0.06em;
+}
+.hero-desc {
+  margin: 0 0 12px;
+  font-size: 0.88rem;
+  color: #c8dcf2;
+  line-height: 1.48;
+}
+.tips {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 14px;
+  text-align: start;
+  display: grid;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: #b3cae3;
+  background: rgba(7, 11, 20, 0.55);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.cta-row {
+  display: flex;
+  justify-content: center;
+}
+.btn-primary {
+  width: 100%;
+  min-height: 46px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #22d3ee 0%, #38bdf8 50%, #0ea5e9 100%);
+  color: #04101d;
+  font-weight: 800;
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+}
+.sub-hint {
+  margin: 8px 0 0;
+  font-size: 0.76rem;
+  color: var(--soft);
+}
+
+.over-grid {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 12px;
+  align-items: center;
+  margin: 10px 0 12px;
+  text-align: start;
+}
+.sliver-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: rgba(7, 11, 20, 0.75);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px;
+}
+#sliverCanvas {
+  width: 96px;
+  height: 96px;
+  display: block;
+}
+.sliver-cap {
+  font-size: 0.7rem;
+  color: var(--accent-2);
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.over-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.metric {
+  background: rgba(7, 11, 20, 0.65);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+}
+.metric span {
+  font-size: 0.64rem;
+  letter-spacing: 0.06em;
+  color: var(--soft);
+  font-weight: 600;
+}
+.metric strong {
+  font-size: 1.05rem;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.over-record {
+  margin: 0 0 10px;
+  font-size: 0.8rem;
+  color: var(--accent-2);
+  font-weight: 700;
+}
+.share-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+.btn-ghost {
+  min-height: 42px;
+  background: rgba(30, 41, 59, 0.8);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.copy-toast {
+  display: block;
+  min-height: 1.2em;
+  margin-top: 6px;
+  font-size: 0.78rem;
+  color: var(--accent);
+}
+
+/* Dialog / Help */
+dialog {
+  color: var(--ink);
+  width: min(92vw, 28rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #0f172a;
+  padding: 20px;
+}
+dialog::backdrop { background: rgba(2, 6, 14, 0.72); }
+dialog form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+h2 { margin: 0; }
+h3 { margin: 1rem 0 0.25rem; }
+p { margin-top: 0.25rem; color: #c8dcf2; }
+.guide-rules {
+  background: rgba(7, 11, 20, 0.6);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+.guide-rules h3 { margin-top: 0; color: var(--accent); }
+#offline {
+  display: block;
+  margin-top: 1rem;
+  text-align: center;
+  text-decoration: none;
+  background: var(--surface-2);
+  overflow-wrap: anywhere;
+}
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  font-size: 0.9rem;
+}
+.footer-by {
+  margin: 0.4rem 0;
+  color: var(--soft);
+  font-weight: 600;
+}
+footer a, summary { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#update[hidden] { display: none; }
+#update {
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  overflow-wrap: anywhere;
+}
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.94rem; }
+
+/* Keep the release chooser inside Help. Allow long labels and large text. */
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.94rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--soft); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--surface-2); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#pastVersions a:active { opacity: 0.72; }
+
+@media (max-width: 460px) {
+  .byline { display: none; }
+  .hud { padding: 6px 8px; gap: 6px; }
+  .stats { gap: 10px; }
+  .stat-best { display: none; }
+  .over-grid { grid-template-columns: 1fr; }
+  .sliver-box { flex-direction: row; justify-content: center; gap: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <strong id="brandTitle" dir="auto">LAST SLIVER</strong>
+        <small id="version" class="badge" dir="ltr"></small>
+        <span class="byline" dir="ltr">by TaiOne</span>
+      </div>
+      <div class="controls">
+        <button id="muteBtn" class="icon-btn" type="button" aria-label="Sound">🔊</button>
+        <select id="language" aria-label="Language"></select>
+        <button id="help" class="icon-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="hud" aria-label="Status">
+      <div class="mode-pills" role="group" aria-label="Mode">
+        <button id="modeEndless" class="pill active" type="button">Endless</button>
+        <button id="modeDaily" class="pill" type="button">Daily</button>
+      </div>
+      <div class="stats">
+        <div class="stat stat-area">
+          <span class="stat-label" id="lblArea">ISLAND</span>
+          <strong class="stat-val" id="valArea" dir="ltr">100%</strong>
+        </div>
+        <div class="stat">
+          <span class="stat-label" id="lblTime">TIME</span>
+          <strong class="stat-val" id="valTime" dir="ltr">0.0s</strong>
+        </div>
+        <div class="stat">
+          <span class="stat-label" id="lblScore">SCORE</span>
+          <strong class="stat-val" id="valScore" dir="ltr">0</strong>
+        </div>
+        <div class="stat stat-best">
+          <span class="stat-label" id="lblBest">BEST</span>
+          <strong class="stat-val" id="valBest" dir="ltr">0</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="arena-wrap" id="arenaWrap">
+      <canvas id="arena" width="600" height="600" aria-label="LAST SLIVER Arena"></canvas>
+      <div class="lowest-badge" id="lowestBadge" hidden></div>
+
+      <!-- Start Overlay -->
+      <div class="overlay" id="startOverlay">
+        <div class="card">
+          <p class="eyebrow" id="startEyebrow">HEAVIER HALF PLUNGES</p>
+          <h1 class="hero-title" id="startTitle">LAST SLIVER</h1>
+          <p class="hero-desc" id="startDesc">
+            Drag to slice the floating island. The heavier side (island + bombs) falls into the abyss.
+            Cut bombs at ≤ 0.8s so their mid-air blast inflates your island back!
+          </p>
+          <ul class="tips" id="startTips">
+            <li id="tip1">⚖️ Preview dims &amp; warns the heavier falling side</li>
+            <li id="tip2">⚡ Cut ≤ 0.8s = Mid-air blast heals island</li>
+            <li id="tip3">✦ Cut ≤ 0.25s = GOD SLICE! Impact freeze + big heal</li>
+          </ul>
+          <div class="cta-row">
+            <button id="startBtn" class="btn-primary" type="button">PLAY</button>
+          </div>
+          <p class="sub-hint" id="startHint">Or drag directly across the island to begin</p>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div class="overlay" id="overOverlay" hidden>
+        <div class="card card-over">
+          <p class="eyebrow danger" id="overReason">ISLAND LOST</p>
+          <h2 class="over-title" id="overTitle">SLICE ENDED</h2>
+          <div class="over-grid">
+            <div class="sliver-box">
+              <canvas id="sliverCanvas" width="160" height="160" aria-label="Lowest survived island silhouette"></canvas>
+              <span class="sliver-cap" id="sliverCaption">Lowest: 100%</span>
+            </div>
+            <div class="over-metrics">
+              <div class="metric">
+                <span id="mScoreLbl">SCORE</span>
+                <strong id="mScoreVal" dir="ltr">0</strong>
+              </div>
+              <div class="metric">
+                <span id="mTimeLbl">SURVIVED</span>
+                <strong id="mTimeVal" dir="ltr">0.0s</strong>
+              </div>
+              <div class="metric">
+                <span id="mComboLbl">MAX COMBO</span>
+                <strong id="mComboVal" dir="ltr">0×</strong>
+              </div>
+              <div class="metric">
+                <span id="mGodLbl">GOD SLICES</span>
+                <strong id="mGodVal" dir="ltr">0</strong>
+              </div>
+            </div>
+          </div>
+          <p class="over-record" id="overRecord" hidden></p>
+          <div class="cta-row">
+            <button id="retryBtn" class="btn-primary" type="button">PLAY AGAIN</button>
+          </div>
+          <div class="share-row">
+            <button id="copyBtn" class="btn-ghost" type="button">Copy Report</button>
+            <button id="shareBtn" class="btn-ghost" type="button">Share</button>
+          </div>
+          <span class="copy-toast" id="copyToast" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <div class="guide-rules" id="guideRules">
+      <h3 id="guideRulesTitle">How to Play</h3>
+      <p id="guideRulesBody">
+        Drag across the glowing island to cut it in two. Each bomb adds heavy weight.
+        The heavier half plunges into the abyss. Slice a bomb with ≤ 0.8s left to trigger a mid-air shockwave that inflates your island back; slice at ≤ 0.25s for a GOD SLICE!
+      </p>
+    </div>
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <p class="footer-by" dir="ltr">by TaiOne</p>
+      <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。"
+  },
+  "ja": {
+    "name": "日本語",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+  },
+  "ko": {
+    "name": "한국어",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+  },
+  "es": {
+    "name": "Español",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+  },
+  "pt": {
+    "name": "Português",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+  },
+  "fr": {
+    "name": "Français",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+  },
+  "de": {
+    "name": "Deutsch",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+  },
+  "it": {
+    "name": "Italiano",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+  },
+  "ru": {
+    "name": "Русский",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+  },
+  "tr": {
+    "name": "Türkçe",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+  },
+  "ar": {
+    "name": "العربية",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+  },
+  "th": {
+    "name": "ไทย",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.LastSliverEngine = factory();
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  const EPS = 1e-6;
+  const WORLD_RADIUS = 158;
+  const MAX_ISLAND_RADIUS = 176;
+  const MIN_SURVIVAL_RATIO = 0.08; // < 8% => Game Over
+  const GOLDEN_WINDOW = 0.80;      // <= 0.80s => mid-air blast inflates island
+  const GOD_WINDOW = 0.25;         // <= 0.25s => GOD SLICE! impact frame + big heal + shock delay
+
+  function hashString(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function createRng(seed) {
+    let s = (typeof seed === 'string' ? hashString(seed) : (seed >>> 0)) || 0x9e3779b9;
+    return function next() {
+      s = (s + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function getDailySeedInfo(date) {
+    const d = date instanceof Date ? date : new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    const label = `${y}-${m}-${day}`;
+    return { label, seed: hashString(`last-sliver-daily-${label}`) };
+  }
+
+  function polygonArea(poly) {
+    if (!Array.isArray(poly) || poly.length < 3) return 0;
+    let sum = 0;
+    for (let i = 0; i < poly.length; i++) {
+      const p1 = poly[i];
+      const p2 = poly[(i + 1) % poly.length];
+      sum += p1.x * p2.y - p2.x * p1.y;
+    }
+    const area = Math.abs(sum) * 0.5;
+    return Number.isFinite(area) ? area : 0;
+  }
+
+  function ensureCCW(poly) {
+    if (!Array.isArray(poly) || poly.length < 3) return [];
+    let sum = 0;
+    for (let i = 0; i < poly.length; i++) {
+      const p1 = poly[i];
+      const p2 = poly[(i + 1) % poly.length];
+      sum += p1.x * p2.y - p2.x * p1.y;
+    }
+    return sum < 0 ? poly.slice().reverse() : poly.slice();
+  }
+
+  function cleanPolygon(poly, minDist = 0.6) {
+    if (!Array.isArray(poly) || poly.length < 3) return [];
+    const out = [];
+    for (let i = 0; i < poly.length; i++) {
+      const p = poly[i];
+      if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) continue;
+      const prev = out[out.length - 1];
+      if (!prev || Math.hypot(p.x - prev.x, p.y - prev.y) >= minDist) {
+        out.push({ x: p.x, y: p.y });
+      }
+    }
+    while (out.length > 2) {
+      const first = out[0];
+      const last = out[out.length - 1];
+      if (Math.hypot(first.x - last.x, first.y - last.y) < minDist) {
+        out.pop();
+      } else {
+        break;
+      }
+    }
+    if (out.length < 3) return [];
+    const ccw = ensureCCW(out);
+    return polygonArea(ccw) > 1 ? ccw : [];
+  }
+
+  function convexHull(points) {
+    if (!Array.isArray(points) || points.length < 3) return [];
+    const pts = points
+      .filter(p => p && Number.isFinite(p.x) && Number.isFinite(p.y))
+      .map(p => ({ x: p.x, y: p.y }))
+      .sort((a, b) => (a.x === b.x ? a.y - b.y : a.x - b.x));
+    if (pts.length < 3) return [];
+    const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+    const lower = [];
+    for (const p of pts) {
+      while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= EPS) {
+        lower.pop();
+      }
+      lower.push(p);
+    }
+    const upper = [];
+    for (let i = pts.length - 1; i >= 0; i--) {
+      const p = pts[i];
+      while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= EPS) {
+        upper.pop();
+      }
+      upper.push(p);
+    }
+    lower.pop();
+    upper.pop();
+    return cleanPolygon(lower.concat(upper));
+  }
+
+  function polygonCentroid(poly) {
+    if (!Array.isArray(poly) || poly.length === 0) return { x: 0, y: 0 };
+    if (poly.length < 3) {
+      const sx = poly.reduce((a, p) => a + p.x, 0) / poly.length;
+      const sy = poly.reduce((a, p) => a + p.y, 0) / poly.length;
+      return { x: Number.isFinite(sx) ? sx : 0, y: Number.isFinite(sy) ? sy : 0 };
+    }
+    let twiceArea = 0;
+    let cx = 0;
+    let cy = 0;
+    for (let i = 0; i < poly.length; i++) {
+      const p1 = poly[i];
+      const p2 = poly[(i + 1) % poly.length];
+      const f = p1.x * p2.y - p2.x * p1.y;
+      twiceArea += f;
+      cx += (p1.x + p2.x) * f;
+      cy += (p1.y + p2.y) * f;
+    }
+    if (Math.abs(twiceArea) < 1e-4) {
+      const sx = poly.reduce((a, p) => a + p.x, 0) / poly.length;
+      const sy = poly.reduce((a, p) => a + p.y, 0) / poly.length;
+      return { x: sx, y: sy };
+    }
+    return { x: cx / (3 * twiceArea), y: cy / (3 * twiceArea) };
+  }
+
+  function createInitialIsland(radius = WORLD_RADIUS, sides = 16, rng = null) {
+    const pts = [];
+    const baseAngle = rng ? rng() * Math.PI * 2 : -Math.PI / 2;
+    for (let i = 0; i < sides; i++) {
+      const angle = baseAngle + (i / sides) * Math.PI * 2;
+      const wobble = rng ? 0.93 + rng() * 0.12 : 1.0;
+      const r = radius * wobble;
+      pts.push({ x: Math.cos(angle) * r, y: Math.sin(angle) * r });
+    }
+    const hull = convexHull(pts);
+    const c = polygonCentroid(hull);
+    return hull.map(p => ({ x: p.x - c.x, y: p.y - c.y }));
+  }
+
+  function pointInPolygon(pt, poly) {
+    if (!Array.isArray(poly) || poly.length < 3) return false;
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i].x, yi = poly[i].y;
+      const xj = poly[j].x, yj = poly[j].y;
+      const intersect = ((yi > pt.y) !== (yj > pt.y)) &&
+        (pt.x < ((xj - xi) * (pt.y - yi)) / (yj - yi + 1e-12) + xi);
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+
+  function clipHalfPlane(poly, a, b, side) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dx, dy);
+    if (len < EPS) return [];
+    const signed = p => (((p.x - a.x) * dy - (p.y - a.y) * dx) / len) * side;
+    const out = [];
+    for (let i = 0; i < poly.length; i++) {
+      const curr = poly[i];
+      const next = poly[(i + 1) % poly.length];
+      const d1 = signed(curr);
+      const d2 = signed(next);
+      const in1 = d1 >= -EPS;
+      const in2 = d2 >= -EPS;
+      if (in1) out.push({ x: curr.x, y: curr.y });
+      if ((d1 > EPS && d2 < -EPS) || (d1 < -EPS && d2 > EPS)) {
+        const t = Math.max(0, Math.min(1, d1 / (d1 - d2)));
+        out.push({
+          x: curr.x + (next.x - curr.x) * t,
+          y: curr.y + (next.y - curr.y) * t
+        });
+      }
+    }
+    return cleanPolygon(out);
+  }
+
+  function splitConvexPolygon(poly, a, b) {
+    if (!Array.isArray(poly) || poly.length < 3 || !a || !b) {
+      return { valid: false, left: [], right: [], cutSegment: null };
+    }
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dx, dy);
+    if (len < 4) {
+      return { valid: false, left: [], right: [], cutSegment: null };
+    }
+
+    const left = clipHalfPlane(poly, a, b, 1);
+    const right = clipHalfPlane(poly, a, b, -1);
+    if (left.length < 3 || right.length < 3) {
+      return { valid: false, left, right, cutSegment: null };
+    }
+
+    // Find intersection segment along line a->b
+    const ux = dx / len;
+    const uy = dy / len;
+    const onLine = [];
+    for (const p of left) {
+      const dist = Math.abs(((p.x - a.x) * dy - (p.y - a.y) * dx) / len);
+      if (dist <= 1.2) {
+        onLine.push({ p, proj: (p.x - a.x) * ux + (p.y - a.y) * uy });
+      }
+    }
+    let cutSegment = null;
+    if (onLine.length >= 2) {
+      onLine.sort((m, n) => m.proj - n.proj);
+      cutSegment = [onLine[0].p, onLine[onLine.length - 1].p];
+    }
+
+    return { valid: true, left, right, cutSegment };
+  }
+
+  function evaluateSlice(poly, bombs, a, b, initialArea) {
+    const split = splitConvexPolygon(poly, a, b);
+    if (!split.valid) {
+      return { valid: false };
+    }
+    const baseArea = Math.max(1, initialArea || polygonArea(poly));
+    const leftArea = polygonArea(split.left);
+    const rightArea = polygonArea(split.right);
+    const minPiece = baseArea * 0.008;
+    if (leftArea < minPiece || rightArea < minPiece) {
+      return { valid: false };
+    }
+
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dx, dy);
+    const leftBombs = [];
+    const rightBombs = [];
+    let leftBombWeight = 0;
+    let rightBombWeight = 0;
+
+    for (const bomb of bombs || []) {
+      const signed = ((bomb.x - a.x) * dy - (bomb.y - a.y) * dx) / len;
+      const w = Number.isFinite(bomb.weight) ? bomb.weight : 0.24;
+      if (signed >= 0) {
+        leftBombs.push(bomb);
+        leftBombWeight += w;
+      } else {
+        rightBombs.push(bomb);
+        rightBombWeight += w;
+      }
+    }
+
+    const leftIslandWeight = leftArea / baseArea;
+    const rightIslandWeight = rightArea / baseArea;
+    const leftWeight = leftIslandWeight + leftBombWeight;
+    const rightWeight = rightIslandWeight + rightBombWeight;
+
+    // Heavier half plunges into the abyss!
+    const fallingSide = leftWeight >= rightWeight ? 'left' : 'right';
+    const survivorSide = fallingSide === 'left' ? 'right' : 'left';
+
+    const falling = fallingSide === 'left' ? split.left : split.right;
+    const survivor = survivorSide === 'left' ? split.left : split.right;
+    const fallingBombs = fallingSide === 'left' ? leftBombs : rightBombs;
+    const survivorBombs = survivorSide === 'left' ? leftBombs : rightBombs;
+    const fallingArea = fallingSide === 'left' ? leftArea : rightArea;
+    const survivorArea = survivorSide === 'left' ? leftArea : rightArea;
+    const fallingWeight = fallingSide === 'left' ? leftWeight : rightWeight;
+    const survivorWeight = survivorSide === 'left' ? leftWeight : rightWeight;
+
+    // Check best timing among falling bombs
+    let minFuse = Infinity;
+    let goldenCount = 0;
+    let godCount = 0;
+    for (const bomb of fallingBombs) {
+      if (bomb.fuse < minFuse) minFuse = bomb.fuse;
+      if (bomb.fuse <= GOLDEN_WINDOW) goldenCount++;
+      if (bomb.fuse <= GOD_WINDOW) godCount++;
+    }
+
+    return {
+      valid: true,
+      cutSegment: split.cutSegment,
+      left: split.left,
+      right: split.right,
+      fallingSide,
+      survivorSide,
+      falling,
+      survivor,
+      fallingBombs,
+      survivorBombs,
+      fallingArea,
+      survivorArea,
+      survivorRatio: survivorArea / baseArea,
+      fallingWeight,
+      survivorWeight,
+      totalWeight: leftWeight + rightWeight,
+      goldenCount,
+      godCount,
+      minFallingFuse: minFuse
+    };
+  }
+
+  function inflateIsland(poly, healFraction, initialArea, maxRadius = MAX_ISLAND_RADIUS) {
+    if (!Array.isArray(poly) || poly.length < 3 || healFraction <= 0) {
+      return poly ? poly.slice() : [];
+    }
+    const currentArea = polygonArea(poly);
+    if (currentArea <= 1) return poly.slice();
+    const baseArea = Math.max(currentArea, initialArea || currentArea);
+    const maxArea = baseArea * 1.02;
+    const targetArea = Math.min(maxArea, currentArea + baseArea * healFraction);
+    if (targetArea <= currentArea + 1) return poly.slice();
+
+    const centroid = polygonCentroid(poly);
+    const scale = Math.sqrt(targetArea / currentArea);
+    const avgR = Math.sqrt(targetArea / Math.PI);
+
+    // Inflate outward with slight rounding toward average radius so thin slivers recover nicely
+    const expanded = poly.map(p => {
+      const vx = p.x - centroid.x;
+      const vy = p.y - centroid.y;
+      const dist = Math.hypot(vx, vy) || 1;
+      const ux = vx / dist;
+      const uy = vy / dist;
+      const scaledR = dist * scale;
+      const blendedR = Math.min(maxRadius, scaledR * 0.84 + avgR * 0.16);
+      return {
+        x: centroid.x + ux * blendedR,
+        y: centroid.y + uy * blendedR
+      };
+    });
+
+    // If polygon has few vertices (e.g. triangle/quad), subdivide midpoints slightly outward to restore organic silhouette
+    let candidate = expanded;
+    if (expanded.length <= 6) {
+      const subdivided = [];
+      for (let i = 0; i < expanded.length; i++) {
+        const p1 = expanded[i];
+        const p2 = expanded[(i + 1) % expanded.length];
+        subdivided.push(p1);
+        const mx = (p1.x + p2.x) * 0.5 - centroid.x;
+        const my = (p1.y + p2.y) * 0.5 - centroid.y;
+        const md = Math.hypot(mx, my) || 1;
+        const push = Math.min(maxRadius, md * 1.07);
+        subdivided.push({
+          x: centroid.x + (mx / md) * push,
+          y: centroid.y + (my / md) * push
+        });
+      }
+      candidate = subdivided;
+    }
+
+    const hull = convexHull(candidate);
+    if (hull.length < 3) return poly.slice();
+
+    // Fine-tune area if overshoot occurred
+    const newArea = polygonArea(hull);
+    if (newArea > maxArea) {
+      const c2 = polygonCentroid(hull);
+      const fix = Math.sqrt(maxArea / newArea);
+      return cleanPolygon(hull.map(p => ({
+        x: c2.x + (p.x - c2.x) * fix,
+        y: c2.y + (p.y - c2.y) * fix
+      })));
+    }
+    return hull;
+  }
+
+  function randomPointInIsland(poly, rng, existingBombs = []) {
+    if (!Array.isArray(poly) || poly.length < 3) return { x: 0, y: 0 };
+    const c = polygonCentroid(poly);
+    // Shrink vertices slightly toward centroid so bombs don't spawn right on the cliff edge
+    const inset = poly.map(p => ({
+      x: c.x + (p.x - c.x) * 0.74,
+      y: c.y + (p.y - c.y) * 0.74
+    }));
+
+    // Build fan triangles weighted by area
+    const tris = [];
+    let total = 0;
+    for (let i = 0; i < inset.length; i++) {
+      const p1 = inset[i];
+      const p2 = inset[(i + 1) % inset.length];
+      const area = Math.abs((p1.x - c.x) * (p2.y - c.y) - (p2.x - c.x) * (p1.y - c.y)) * 0.5;
+      if (area > 0.1) {
+        total += area;
+        tris.push({ p1, p2, acc: total });
+      }
+    }
+    if (tris.length === 0 || total <= 0) return { x: c.x, y: c.y };
+
+    let bestPt = { x: c.x, y: c.y };
+    let bestMinDist = -1;
+
+    // Sample up to 10 candidates and pick the one farthest from existing bombs
+    const attempts = existingBombs.length > 0 ? 10 : 1;
+    for (let k = 0; k < attempts; k++) {
+      const pick = rng() * total;
+      const tri = tris.find(t => pick <= t.acc) || tris[tris.length - 1];
+      let r1 = rng();
+      let r2 = rng();
+      if (r1 + r2 > 1) {
+        r1 = 1 - r1;
+        r2 = 1 - r2;
+      }
+      const pt = {
+        x: c.x + r1 * (tri.p1.x - c.x) + r2 * (tri.p2.x - c.x),
+        y: c.y + r1 * (tri.p1.y - c.y) + r2 * (tri.p2.y - c.y)
+      };
+      if (existingBombs.length === 0) return pt;
+      let minDist = Infinity;
+      for (const b of existingBombs) {
+        const d = Math.hypot(pt.x - b.x, pt.y - b.y);
+        if (d < minDist) minDist = d;
+      }
+      if (minDist > bestMinDist) {
+        bestMinDist = minDist;
+        bestPt = pt;
+      }
+    }
+    return bestPt;
+  }
+
+  function translatePolygon(poly, dx, dy) {
+    return poly.map(p => ({ x: p.x + dx, y: p.y + dy }));
+  }
+
+  return {
+    WORLD_RADIUS,
+    MAX_ISLAND_RADIUS,
+    MIN_SURVIVAL_RATIO,
+    GOLDEN_WINDOW,
+    GOD_WINDOW,
+    createRng,
+    getDailySeedInfo,
+    polygonArea,
+    polygonCentroid,
+    convexHull,
+    createInitialIsland,
+    pointInPolygon,
+    splitConvexPolygon,
+    evaluateSlice,
+    inflateIsland,
+    randomPointInIsland,
+    translatePolygon
+  };
+});
+</script>
+<script>
+'use strict';
+
+(function (root) {
+  const MUTE_KEY = 'last-sliver.muted';
+  let ctx = null;
+  let muted = false;
+  let chargeNode = null;
+  let chargeGain = null;
+  let chargeFilter = null;
+  let noiseBuffer = null;
+
+  try {
+    muted = localStorage.getItem(MUTE_KEY) === '1';
+  } catch {}
+
+  function ensureContext() {
+    if (muted) return null;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!ctx) ctx = new AudioCtx();
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    if (!noiseBuffer && ctx) {
+      const len = ctx.sampleRate * 1.5;
+      noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    }
+    return ctx;
+  }
+
+  function isMuted() {
+    return muted;
+  }
+
+  function setMuted(val) {
+    muted = Boolean(val);
+    try {
+      localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
+    } catch {}
+    if (muted) stopCharge();
+  }
+
+  function toggleMute() {
+    setMuted(!muted);
+    return muted;
+  }
+
+  function startCharge() {
+    const c = ensureContext();
+    if (!c || chargeNode) return;
+    const now = c.currentTime;
+    const noiseSource = c.createBufferSource();
+    noiseSource.buffer = noiseBuffer;
+    noiseSource.loop = true;
+
+    const filter = c.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(320, now);
+    filter.Q.setValueAtTime(3.2, now);
+
+    const gain = c.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.06, now + 0.08);
+
+    noiseSource.connect(filter);
+    filter.connect(gain);
+    gain.connect(c.destination);
+    noiseSource.start(now);
+
+    chargeNode = noiseSource;
+    chargeFilter = filter;
+    chargeGain = gain;
+  }
+
+  function updateCharge(intensity, golden) {
+    if (!ctx || !chargeFilter || !chargeGain || muted) return;
+    const now = ctx.currentTime;
+    const freq = (golden ? 920 : 420) + Math.min(1, Math.max(0, intensity)) * (golden ? 1100 : 650);
+    chargeFilter.frequency.setTargetAtTime(freq, now, 0.04);
+    chargeGain.gain.setTargetAtTime(golden ? 0.085 : 0.055, now, 0.05);
+  }
+
+  function stopCharge() {
+    if (!chargeNode) return;
+    try {
+      if (ctx && chargeGain) {
+        const now = ctx.currentTime;
+        chargeGain.gain.cancelScheduledValues(now);
+        chargeGain.gain.setTargetAtTime(0.0001, now, 0.03);
+      }
+      const node = chargeNode;
+      setTimeout(() => {
+        try { node.stop(); } catch {}
+      }, 90);
+    } catch {}
+    chargeNode = null;
+    chargeFilter = null;
+    chargeGain = null;
+  }
+
+  function playSlice(tier) {
+    const c = ensureContext();
+    if (!c) return;
+    const now = c.currentTime;
+
+    // Sharp blade swoosh (filtered noise)
+    const noiseSource = c.createBufferSource();
+    noiseSource.buffer = noiseBuffer;
+    const filter = c.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(tier === 'god' ? 2400 : 1400, now);
+    filter.frequency.exponentialRampToValueAtTime(380, now + 0.16);
+    const ng = c.createGain();
+    ng.gain.setValueAtTime(tier === 'god' ? 0.24 : 0.16, now);
+    ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+    noiseSource.connect(filter);
+    filter.connect(ng);
+    ng.connect(c.destination);
+    noiseSource.start(now);
+    noiseSource.stop(now + 0.2);
+
+    // Metallic katana ring
+    if (tier === 'god' || tier === 'golden') {
+      const freqs = tier === 'god' ? [1318.5, 1975.5, 2793.8, 3951.1] : [1046.5, 1568.0];
+      freqs.forEach((f, idx) => {
+        const osc = c.createOscillator();
+        const g = c.createGain();
+        osc.type = idx % 2 === 0 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(f, now);
+        osc.frequency.exponentialRampToValueAtTime(f * 0.985, now + (tier === 'god' ? 0.65 : 0.32));
+        const amp = (tier === 'god' ? 0.13 : 0.08) / (idx + 1);
+        g.gain.setValueAtTime(amp, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + (tier === 'god' ? 0.68 : 0.34));
+        osc.connect(g);
+        g.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + (tier === 'god' ? 0.7 : 0.36));
+      });
+    } else {
+      // Crisp stone-cleave thud
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(72, now + 0.14);
+      g.gain.setValueAtTime(0.14, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+      osc.connect(g);
+      g.connect(c.destination);
+      osc.start(now);
+      osc.stop(now + 0.17);
+    }
+  }
+
+  function playFall() {
+    const c = ensureContext();
+    if (!c) return;
+    const now = c.currentTime;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(190, now);
+    osc.frequency.exponentialRampToValueAtTime(48, now + 0.42);
+    g.gain.setValueAtTime(0.07, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.44);
+    osc.connect(g);
+    g.connect(c.destination);
+    osc.start(now);
+    osc.stop(now + 0.46);
+  }
+
+  function playMidairBlast(isGod) {
+    const c = ensureContext();
+    if (!c) return;
+    const now = c.currentTime;
+
+    // Deep sub-bass shockwave
+    const sub = c.createOscillator();
+    const sg = c.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(isGod ? 115 : 92, now);
+    sub.frequency.exponentialRampToValueAtTime(26, now + 0.36);
+    sg.gain.setValueAtTime(isGod ? 0.32 : 0.24, now);
+    sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+    sub.connect(sg);
+    sg.connect(c.destination);
+    sub.start(now);
+    sub.stop(now + 0.42);
+
+    // Rising heal chime
+    const notes = isGod ? [523.25, 659.25, 783.99, 1046.5] : [440, 554.37, 659.25];
+    notes.forEach((f, i) => {
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = 'triangle';
+      const t = now + i * 0.04;
+      osc.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.08, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+      osc.connect(g);
+      g.connect(c.destination);
+      osc.start(t);
+      osc.stop(t + 0.28);
+    });
+  }
+
+  function playHeartbeat(urgency) {
+    const c = ensureContext();
+    if (!c) return;
+    const now = c.currentTime;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = 'sine';
+    const base = 520 + urgency * 460;
+    osc.frequency.setValueAtTime(base, now);
+    osc.frequency.exponentialRampToValueAtTime(base * 0.72, now + 0.055);
+    g.gain.setValueAtTime(0.05 + urgency * 0.06, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
+    osc.connect(g);
+    g.connect(c.destination);
+    osc.start(now);
+    osc.stop(now + 0.07);
+  }
+
+  function playGameOver() {
+    const c = ensureContext();
+    if (!c) return;
+    const now = c.currentTime;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = 'sawtooth';
+    const filter = c.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(420, now);
+    filter.frequency.exponentialRampToValueAtTime(60, now + 0.75);
+    osc.frequency.setValueAtTime(120, now);
+    osc.frequency.exponentialRampToValueAtTime(28, now + 0.75);
+    g.gain.setValueAtTime(0.22, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.78);
+    osc.connect(filter);
+    filter.connect(g);
+    g.connect(c.destination);
+    osc.start(now);
+    osc.stop(now + 0.8);
+  }
+
+  root.LastSliverAudio = {
+    isMuted,
+    setMuted,
+    toggleMute,
+    startCharge,
+    updateCharge,
+    stopCharge,
+    playSlice,
+    playFall,
+    playMidairBlast,
+    playHeartbeat,
+    playGameOver
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const Engine = window.LastSliverEngine;
+const AudioFX = window.LastSliverAudio;
+
+const storageKey = 'last-sliver.language';
+const bestKeyPrefix = 'last-sliver.best.';
+const SHARE_URL = 'https://peterkuo.github.io/last-sliver/';
+
+const language = el('language');
+const dialog = document.querySelector('dialog');
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
+
+el('version').textContent = RELEASE + ' · Beta';
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+const UI = {
+  en: {
+    brandTitle: 'LAST SLIVER',
+    modeEndless: 'Endless',
+    modeDaily: 'Daily',
+    lblArea: 'ISLAND',
+    lblTime: 'TIME',
+    lblScore: 'SCORE',
+    lblBest: 'BEST',
+    startEyebrow: 'HEAVIER HALF PLUNGES',
+    startTitle: 'LAST SLIVER',
+    startDesc: 'Drag across the floating island to slice it. The heavier side (island + bombs) plunges into the abyss. Cut bombs at ≤ 0.8s so their mid-air blast inflates your island back!',
+    tip1: '⚖️ Preview dims & warns the heavier falling side',
+    tip2: '⚡ Cut ≤ 0.8s = Mid-air blast inflates island',
+    tip3: '✦ Cut ≤ 0.25s = GOD SLICE! Impact freeze + big heal',
+    startBtn: 'PLAY',
+    startHint: 'Or drag directly across the island to begin',
+    overTitle: 'SLICE ENDED',
+    reasonBomb: 'CORE DETONATED ON ISLAND',
+    reasonSmall: 'ISLAND SHRANK BELOW 8%',
+    mScoreLbl: 'SCORE',
+    mTimeLbl: 'SURVIVED',
+    mComboLbl: 'MAX COMBO',
+    mGodLbl: 'GOD SLICES',
+    retryBtn: 'PLAY AGAIN',
+    copyBtn: 'Copy Report',
+    shareBtn: 'Share',
+    copied: 'Report copied!',
+    copyFail: 'Copy failed',
+    newBest: '★ NEW BEST RECORD!',
+    lowestBadge: pct => `Survived at ${pct}%`,
+    sliverCap: pct => `Lowest: ${pct}%`,
+    fallTag: 'FALL',
+    keepTag: 'KEEP',
+    healTag: '⚡ HEAL!',
+    godTag: '✦ GOD SLICE!',
+    heavyTag: 'HEAVY',
+    guideRulesTitle: 'How to Play',
+    guideRulesBody: 'Drag across the glowing island to cut it in two. Every bomb adds heavy weight. The heavier half plunges into the abyss. Slice a bomb with ≤ 0.8s left to trigger a mid-air shockwave that inflates your island back; slice at ≤ 0.25s for a GOD SLICE! (impact freeze + huge heal + delays other bombs). Survive above 8% area.',
+    soundOn: 'Sound On',
+    soundOff: 'Muted',
+    report: (r) => [
+      `⚔️ LAST SLIVER (${r.modeLabel})`,
+      `🏆 Score: ${r.score} | ⏱ ${r.time}s`,
+      `🔥 Max Combo: ${r.maxCombo}× | ✦ GOD SLICE: ${r.godCount}`,
+      `🏝️ Lowest Survived: ${r.lowestPct}%`,
+      SHARE_URL
+    ].join('\n')
+  },
+  'zh-TW': {
+    brandTitle: '斷崖一刀',
+    modeEndless: '無盡模式',
+    modeDaily: '每日同島',
+    lblArea: '浮島面積',
+    lblTime: '存活時間',
+    lblScore: '分數',
+    lblBest: '最高分',
+    startEyebrow: '較重的那一半墜落深淵',
+    startTitle: '斷崖一刀',
+    startDesc: '單指劃過浮島一刀切開，總重量較重的一側（面積＋炸彈重量）將墜落深淵。在炸彈倒數 ≤ 0.8 秒時切落它，半空衝擊波會把主島撐大回血！',
+    tip1: '⚖️ 劃刀瞄準時微慢動作，較重墜落側會變暗發紅警告',
+    tip2: '⚡ 倒數 ≤ 0.8 秒切落＝半空爆裂撐大主島回血',
+    tip3: '✦ 倒數 ≤ 0.25 秒切落＝GOD SLICE! 黑白定格＋大幅回血＋震退延時',
+    startBtn: '開始斬擊',
+    startHint: '或直接按住劃過浮島即可開局',
+    overTitle: '斷崖落幕',
+    reasonBomb: '爆裂核在島上引爆',
+    reasonSmall: '浮島面積低於 8% 崩解',
+    mScoreLbl: '總分',
+    mTimeLbl: '存活秒數',
+    mComboLbl: '最高連爆',
+    mGodLbl: '神斬次數',
+    retryBtn: '再來一局',
+    copyBtn: '複製戰報',
+    shareBtn: '分享戰績',
+    copied: '已複製戰報！',
+    copyFail: '無法複製，請手動選取',
+    newBest: '★ 刷新最高紀錄！',
+    lowestBadge: pct => `曾於 ${pct}% 逆轉存活`,
+    sliverCap: pct => `最低逆轉 ${pct}%`,
+    fallTag: '墜落',
+    keepTag: '保留',
+    healTag: '⚡ 衝擊回血！',
+    godTag: '✦ GOD SLICE!',
+    heavyTag: '重核',
+    guideRulesTitle: '玩法說明',
+    guideRulesBody: '按住拖曳拉出一道直線刀光切開浮島。每顆炸彈都帶有顯著重量，總重量（面積＋炸彈）較重的那一半會墜入深淵。瞄準時進入微慢動作並預覽較重側，絕不誤殺主島。在炸彈倒數 ≤ 0.8 秒時切落它，半空爆裂衝擊波會反向撐大主島回血；≤ 0.25 秒完成極限切斷更會觸發 120ms 黑白負片定格（GOD SLICE!）、大幅回血並將場上其他炸彈震退延時！浮島低於 8% 或炸彈在島上歸零即結束。',
+    soundOn: '音效開啟',
+    soundOff: '已靜音',
+    report: (r) => [
+      `⚔️ 斷崖一刀 LAST SLIVER（${r.modeLabel}）`,
+      `🏆 分數：${r.score} ｜ ⏱ 存活 ${r.time} 秒`,
+      `🔥 最高連爆：${r.maxCombo}× ｜ ✦ 神斬：${r.godCount} 次`,
+      `🏝️ 曾於 ${r.lowestPct}% 逆轉存活`,
+      SHARE_URL
+    ].join('\n')
+  }
+};
+
+function uiLang() {
+  const code = document.documentElement.lang || 'en';
+  return code === 'zh-TW' ? 'zh-TW' : 'en';
+}
+
+function ui() {
+  return UI[uiLang()];
+}
+
+// Game state
+let mode = 'endless'; // 'endless' | 'daily'
+let state = 'ready';  // 'ready' | 'playing' | 'over'
+let dailyInfo = Engine.getDailySeedInfo();
+let rng = Engine.createRng(Date.now());
+
+let island = [];
+let initialArea = 1;
+let bombs = [];
+let bombIdSeq = 1;
+let fallingPieces = [];
+let slashTrails = [];
+let shockwaves = [];
+let particles = [];
+let floatingTexts = [];
+let stars = [];
+
+let elapsed = 0;
+let score = 0;
+let combo = 0;
+let maxCombo = 0;
+let godSlices = 0;
+let spawnTimer = 0;
+let lowestRatio = 1;
+let lowestPoly = [];
+let hadComeback = false;
+let lastReason = 'bomb';
+let isNewBest = false;
+
+let impactFreeze = 0; // seconds remaining for 120ms B&W impact frame
+let shakeTime = 0;
+let shakeMag = 0;
+let slowEnergy = 1.0; // 0..1 bullet time meter
+let heartbeatTimer = 0;
+
+// Dragging state
+let dragging = false;
+let activePointerId = null;
+let dragStart = null; // world coords
+let dragCurr = null;  // world coords
+let previewEval = null;
+
+// Canvas & viewport mapping
+const canvas = el('arena');
+const ctx = canvas.getContext('2d');
+const arenaWrap = el('arenaWrap');
+const sliverCanvas = el('sliverCanvas');
+const sliverCtx = sliverCanvas.getContext('2d');
+let viewW = 600;
+let viewH = 600;
+let dpr = 1;
+let worldScale = 1.25;
+let worldCenterX = 300;
+let worldCenterY = 300;
+
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function isGameRunning() {
+  return state === 'playing';
+}
+window.isGameRunning = isGameRunning;
+
+function getBestKey() {
+  return mode === 'daily' ? `${bestKeyPrefix}daily.${dailyInfo.label}` : `${bestKeyPrefix}endless`;
+}
+
+function loadBest() {
+  try {
+    const v = Number(localStorage.getItem(getBestKey()) || '0');
+    return Number.isFinite(v) ? v : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function saveBest(val) {
+  try {
+    localStorage.setItem(getBestKey(), String(Math.floor(val)));
+  } catch {}
+}
+
+function translate() {
+  const code = choice || detectLanguage(navigator.languages, navigator.language);
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  for (const node of document.querySelectorAll('[data-text]')) node.textContent = t[node.dataset.text];
+
+  const u = ui();
+  el('brandTitle').textContent = u.brandTitle;
+  el('modeEndless').textContent = u.modeEndless;
+  el('modeDaily').textContent = `${u.modeDaily} · ${dailyInfo.label.slice(5)}`;
+  el('lblArea').textContent = u.lblArea;
+  el('lblTime').textContent = u.lblTime;
+  el('lblScore').textContent = u.lblScore;
+  el('lblBest').textContent = u.lblBest;
+  el('startEyebrow').textContent = u.startEyebrow;
+  el('startTitle').textContent = u.startTitle;
+  el('startDesc').textContent = u.startDesc;
+  el('tip1').textContent = u.tip1;
+  el('tip2').textContent = u.tip2;
+  el('tip3').textContent = u.tip3;
+  el('startBtn').textContent = u.startBtn;
+  el('startHint').textContent = u.startHint;
+  el('overTitle').textContent = u.overTitle;
+  el('overReason').textContent = lastReason === 'small' ? u.reasonSmall : u.reasonBomb;
+  el('mScoreLbl').textContent = u.mScoreLbl;
+  el('mTimeLbl').textContent = u.mTimeLbl;
+  el('mComboLbl').textContent = u.mComboLbl;
+  el('mGodLbl').textContent = u.mGodLbl;
+  el('retryBtn').textContent = u.retryBtn;
+  el('copyBtn').textContent = u.copyBtn;
+  el('shareBtn').textContent = u.shareBtn;
+  el('guideRulesTitle').textContent = u.guideRulesTitle;
+  el('guideRulesBody').textContent = u.guideRulesBody;
+  if (isNewBest) el('overRecord').textContent = u.newBest;
+  updateMuteButton();
+  updateLowestBadge();
+  if (state === 'over') {
+    el('sliverCaption').textContent = u.sliverCap((lowestRatio * 100).toFixed(1));
+  }
+}
+
+function updateMuteButton() {
+  const muted = AudioFX.isMuted();
+  const btn = el('muteBtn');
+  btn.textContent = muted ? '🔇' : '🔊';
+  btn.setAttribute('aria-label', muted ? ui().soundOff : ui().soundOn);
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(storageKey, choice);
+    else localStorage.removeItem(storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+el('muteBtn').onclick = () => {
+  AudioFX.toggleMute();
+  updateMuteButton();
+};
+
+function initStars() {
+  stars = [];
+  for (let i = 0; i < 48; i++) {
+    stars.push({
+      x: Math.random(),
+      y: Math.random(),
+      r: 0.7 + Math.random() * 1.5,
+      a: 0.15 + Math.random() * 0.45,
+      sp: 0.006 + Math.random() * 0.015
+    });
+  }
+}
+
+function resizeCanvas() {
+  const rect = arenaWrap.getBoundingClientRect();
+  viewW = Math.max(280, Math.floor(rect.width));
+  viewH = Math.max(320, Math.floor(rect.height));
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(viewW * dpr);
+  canvas.height = Math.floor(viewH * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  worldCenterX = viewW * 0.5;
+  worldCenterY = viewH * 0.5;
+  worldScale = Math.min(viewW, viewH) / 430;
+}
+
+function screenToWorld(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  const sx = clientX - rect.left;
+  const sy = clientY - rect.top;
+  return {
+    x: (sx - worldCenterX) / worldScale,
+    y: (sy - worldCenterY) / worldScale
+  };
+}
+
+function worldToScreen(pt) {
+  return {
+    x: worldCenterX + pt.x * worldScale,
+    y: worldCenterY + pt.y * worldScale
+  };
+}
+
+function updateLowestBadge() {
+  const badge = el('lowestBadge');
+  if (hadComeback && lowestRatio < 0.75) {
+    badge.hidden = false;
+    badge.textContent = ui().lowestBadge((lowestRatio * 100).toFixed(1));
+  } else {
+    badge.hidden = true;
+  }
+}
+
+function updateHud() {
+  const ratio = initialArea > 0 ? Engine.polygonArea(island) / initialArea : 0;
+  const pct = Math.max(0, Math.round(ratio * 100));
+  el('valArea').textContent = `${pct}%`;
+  const areaBox = el('valArea').parentElement;
+  areaBox.classList.toggle('warn', pct < 32 && pct >= 16);
+  areaBox.classList.toggle('danger', pct < 16);
+  el('valTime').textContent = `${elapsed.toFixed(1)}s`;
+  el('valScore').textContent = String(Math.floor(score));
+  el('valBest').textContent = String(Math.max(Math.floor(score), loadBest()));
+}
+
+function resetWorld(autoStart) {
+  dailyInfo = Engine.getDailySeedInfo();
+  rng = mode === 'daily'
+    ? Engine.createRng(dailyInfo.seed)
+    : Engine.createRng((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0);
+
+  island = Engine.createInitialIsland(Engine.WORLD_RADIUS, 16, rng);
+  initialArea = Engine.polygonArea(island);
+  bombs = [];
+  fallingPieces = [];
+  slashTrails = [];
+  shockwaves = [];
+  particles = [];
+  floatingTexts = [];
+  elapsed = 0;
+  score = 0;
+  combo = 0;
+  maxCombo = 0;
+  godSlices = 0;
+  spawnTimer = 0.35;
+  lowestRatio = 1;
+  lowestPoly = island.map(p => ({ x: p.x, y: p.y }));
+  hadComeback = false;
+  isNewBest = false;
+  impactFreeze = 0;
+  shakeTime = 0;
+  shakeMag = 0;
+  slowEnergy = 1.0;
+  heartbeatTimer = 0;
+  dragging = false;
+  activePointerId = null;
+  dragStart = null;
+  dragCurr = null;
+  previewEval = null;
+  AudioFX.stopCharge();
+
+  el('copyToast').textContent = '';
+  el('overRecord').hidden = true;
+  updateLowestBadge();
+
+  if (autoStart) {
+    state = 'playing';
+    el('startOverlay').hidden = true;
+    el('overOverlay').hidden = true;
+    // Spawn opening bomb pair quickly so the weight-balance mechanic shines immediately
+    spawnBomb(5.2, false, 0.28);
+    spawnTimer = 1.15;
+  } else {
+    state = 'ready';
+    el('startOverlay').hidden = false;
+    el('overOverlay').hidden = true;
+    // Decorative preview bomb on idle island
+    spawnBomb(4.6, false, 0.26);
+  }
+  updateHud();
+}
+
+function spawnBomb(customFuse, forceHeavy, customWeight) {
+  if (island.length < 3) return;
+  const pt = Engine.randomPointInIsland(island, rng, bombs);
+  const difficulty = Math.min(1, elapsed / 75);
+  const heavy = forceHeavy !== undefined ? forceHeavy : (elapsed > 14 && rng() < 0.28 + difficulty * 0.16);
+  const maxFuse = customFuse || Math.max(3.3, 5.1 - difficulty * 1.45 + (rng() - 0.5) * 0.6);
+  const weight = customWeight || (heavy ? 0.36 : 0.25);
+
+  bombs.push({
+    id: bombIdSeq++,
+    x: pt.x,
+    y: pt.y,
+    fuse: maxFuse,
+    maxFuse,
+    weight,
+    heavy,
+    spawnAnim: 1.0
+  });
+}
+
+function addFloatingText(x, y, text, color, size = 20) {
+  floatingTexts.push({
+    x, y, text, color, size,
+    life: 1.05,
+    maxLife: 1.05,
+    vy: -42
+  });
+}
+
+function spawnParticles(x, y, color, count, speed = 130) {
+  const n = reducedMotion ? Math.ceil(count * 0.4) : count;
+  for (let i = 0; i < n; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const sp = speed * (0.35 + Math.random() * 0.9);
+    particles.push({
+      x, y,
+      vx: Math.cos(ang) * sp,
+      vy: Math.sin(ang) * sp,
+      r: 2 + Math.random() * 3.5,
+      color,
+      life: 0.45 + Math.random() * 0.4,
+      maxLife: 0.85
+    });
+  }
+}
+
+function triggerShake(mag, duration) {
+  if (reducedMotion) return;
+  shakeMag = Math.max(shakeMag, mag);
+  shakeTime = Math.max(shakeTime, duration);
+}
+
+function executeSlice(a, b) {
+  const ev = Engine.evaluateSlice(island, bombs, a, b, initialArea);
+  if (!ev.valid) return false;
+
+  // Compute separation normal pointing from survivor toward falling half
+  const cSurv = Engine.polygonCentroid(ev.survivor);
+  const cFall = Engine.polygonCentroid(ev.falling);
+  let nx = cFall.x - cSurv.x;
+  let ny = cFall.y - cSurv.y;
+  const nlen = Math.hypot(nx, ny) || 1;
+  nx /= nlen;
+  ny /= nlen;
+
+  // Slash visual trail
+  const seg = ev.cutSegment || [a, b];
+  const tier = ev.godCount > 0 ? 'god' : (ev.goldenCount > 0 ? 'golden' : 'normal');
+  slashTrails.push({
+    a: seg[0],
+    b: seg[1],
+    tier,
+    life: tier === 'god' ? 0.52 : 0.34,
+    maxLife: tier === 'god' ? 0.52 : 0.34
+  });
+
+  // Update main island
+  island = ev.survivor;
+  bombs = ev.survivorBombs;
+
+  const newRatio = Engine.polygonArea(island) / initialArea;
+
+  // Track lowest survived sliver (only if still alive >= 8%)
+  if (newRatio >= Engine.MIN_SURVIVAL_RATIO && newRatio < lowestRatio) {
+    lowestRatio = newRatio;
+    lowestPoly = island.map(p => ({ x: p.x, y: p.y }));
+    if (lowestRatio < 0.65) hadComeback = true;
+    updateLowestBadge();
+  }
+
+  // Create falling chunk
+  const midairTier = ev.godCount > 0 ? 'god' : (ev.goldenCount > 0 ? 'golden' : null);
+  fallingPieces.push({
+    poly: ev.falling,
+    centroid: cFall,
+    bombs: ev.fallingBombs.map(bm => ({ ...bm })),
+    vx: nx * (65 + Math.random() * 30),
+    vy: ny * 45 + 48,
+    ang: 0,
+    angVel: (nx >= 0 ? 1 : -1) * (1.2 + Math.random() * 1.1),
+    scale: 1,
+    alpha: 1,
+    age: 0,
+    blastDelay: midairTier === 'god' ? 0.16 : (midairTier === 'golden' ? 0.22 : -1),
+    midairTier,
+    goldenCount: ev.goldenCount,
+    godCount: ev.godCount,
+    blasted: false
+  });
+
+  // Audio & immediate effects
+  if (tier === 'god') {
+    AudioFX.playSlice('god');
+    impactFreeze = reducedMotion ? 0.04 : 0.12; // 120ms anime B&W impact frame!
+    triggerShake(13, 0.32);
+    godSlices++;
+    combo += ev.godCount;
+    maxCombo = Math.max(maxCombo, combo);
+    score += 320 * ev.godCount + combo * 60;
+
+    // Shockwave delays all remaining bombs on the island!
+    const midX = (seg[0].x + seg[1].x) * 0.5;
+    const midY = (seg[0].y + seg[1].y) * 0.5;
+    shockwaves.push({ x: midX, y: midY, r: 10, maxR: 250, color: '#fbbf24', life: 0.45, maxLife: 0.45, width: 6 });
+    for (const bm of bombs) {
+      bm.fuse = Math.min(bm.maxFuse, bm.fuse + 1.4);
+      const dx = bm.x - midX;
+      const dy = bm.y - midY;
+      const dl = Math.hypot(dx, dy) || 1;
+      const pushed = { x: bm.x + (dx / dl) * 10, y: bm.y + (dy / dl) * 10 };
+      if (Engine.pointInPolygon(pushed, island)) {
+        bm.x = pushed.x;
+        bm.y = pushed.y;
+      }
+    }
+    addFloatingText(midX, midY - 12, ui().godTag, '#fde047', 26);
+    spawnParticles(midX, midY, '#fde047', 26, 210);
+  } else if (tier === 'golden') {
+    AudioFX.playSlice('golden');
+    triggerShake(7, 0.18);
+    combo += ev.goldenCount;
+    maxCombo = Math.max(maxCombo, combo);
+    score += 140 * ev.goldenCount + combo * 30;
+    const midX = (seg[0].x + seg[1].x) * 0.5;
+    const midY = (seg[0].y + seg[1].y) * 0.5;
+    spawnParticles(midX, midY, '#38e8ff', 16, 150);
+  } else {
+    AudioFX.playSlice('normal');
+    AudioFX.playFall();
+    triggerShake(3.5, 0.1);
+    if (ev.fallingBombs.length > 0) {
+      score += 40 * ev.fallingBombs.length;
+    } else {
+      combo = 0;
+    }
+  }
+
+  // Check collapse below 8%
+  if (newRatio < Engine.MIN_SURVIVAL_RATIO) {
+    endGame('small');
+    return true;
+  }
+
+  updateHud();
+  return true;
+}
+
+function triggerMidairBlast(piece) {
+  piece.blasted = true;
+  const isGod = piece.midairTier === 'god';
+  const heal = isGod
+    ? 0.24 + Math.max(0, piece.godCount - 1) * 0.08 + Math.max(0, piece.goldenCount - piece.godCount) * 0.05
+    : 0.13 + Math.max(0, piece.goldenCount - 1) * 0.05;
+
+  AudioFX.playMidairBlast(isGod);
+  triggerShake(isGod ? 11 : 6.5, isGod ? 0.26 : 0.18);
+
+  const bx = piece.centroid.x;
+  const by = piece.centroid.y;
+  shockwaves.push({
+    x: bx, y: by,
+    r: 14, maxR: isGod ? 260 : 190,
+    color: isGod ? '#fde047' : '#38e8ff',
+    life: 0.42, maxLife: 0.42,
+    width: isGod ? 6 : 4
+  });
+  spawnParticles(bx, by, isGod ? '#fde047' : '#ff922b', isGod ? 30 : 20, isGod ? 220 : 165);
+
+  if (state === 'playing' && island.length >= 3) {
+    const beforeArea = Engine.polygonArea(island);
+    const beforeC = Engine.polygonCentroid(island);
+    island = Engine.inflateIsland(island, heal, initialArea);
+    const afterArea = Engine.polygonArea(island);
+    const afterC = Engine.polygonCentroid(island);
+    const gainPct = Math.max(1, Math.round(((afterArea - beforeArea) / initialArea) * 100));
+
+    // Keep surviving bombs safely inside expanded island
+    const scaleRatio = Math.sqrt(afterArea / Math.max(1, beforeArea));
+    for (const bm of bombs) {
+      const nx = afterC.x + (bm.x - beforeC.x) * Math.min(1.12, scaleRatio);
+      const ny = afterC.y + (bm.y - beforeC.y) * Math.min(1.12, scaleRatio);
+      if (Engine.pointInPolygon({ x: nx, y: ny }, island)) {
+        bm.x = nx;
+        bm.y = ny;
+      }
+    }
+
+    addFloatingText(
+      afterC.x,
+      afterC.y - 8,
+      isGod ? `+${gainPct}% GOD HEAL!` : `+${gainPct}% HEAL`,
+      isGod ? '#fde047' : '#38e8ff',
+      isGod ? 24 : 20
+    );
+    updateHud();
+  }
+}
+
+function endGame(reason) {
+  if (state === 'over') return;
+  state = 'over';
+  lastReason = reason;
+  dragging = false;
+  activePointerId = null;
+  dragStart = null;
+  dragCurr = null;
+  previewEval = null;
+  AudioFX.stopCharge();
+  AudioFX.playGameOver();
+  triggerShake(14, 0.35);
+
+  const finalScore = Math.floor(score);
+  const prevBest = loadBest();
+  if (finalScore > prevBest) {
+    saveBest(finalScore);
+    isNewBest = true;
+  }
+
+  const u = ui();
+  el('overReason').textContent = reason === 'small' ? u.reasonSmall : u.reasonBomb;
+  el('mScoreVal').textContent = String(finalScore);
+  el('mTimeVal').textContent = `${elapsed.toFixed(1)}s`;
+  el('mComboVal').textContent = `${maxCombo}×`;
+  el('mGodVal').textContent = String(godSlices);
+  el('sliverCaption').textContent = u.sliverCap((lowestRatio * 100).toFixed(1));
+  if (isNewBest) {
+    el('overRecord').textContent = u.newBest;
+    el('overRecord').hidden = false;
+  } else {
+    el('overRecord').hidden = true;
+  }
+
+  drawSliverPreview(lowestPoly.length >= 3 ? lowestPoly : island);
+  el('overOverlay').hidden = false;
+  updateHud();
+}
+
+function drawSliverPreview(poly) {
+  const w = sliverCanvas.width;
+  const h = sliverCanvas.height;
+  sliverCtx.clearRect(0, 0, w, h);
+
+  // Background grid circle
+  sliverCtx.save();
+  sliverCtx.strokeStyle = 'rgba(56, 232, 255, 0.14)';
+  sliverCtx.lineWidth = 1.5;
+  sliverCtx.beginPath();
+  sliverCtx.arc(w / 2, h / 2, w * 0.4, 0, Math.PI * 2);
+  sliverCtx.stroke();
+
+  if (poly && poly.length >= 3) {
+    const c = Engine.polygonCentroid(poly);
+    let maxR = 20;
+    for (const p of poly) {
+      const d = Math.hypot(p.x - c.x, p.y - c.y);
+      if (d > maxR) maxR = d;
+    }
+    const sc = (w * 0.38) / maxR;
+
+    sliverCtx.translate(w / 2, h / 2);
+    sliverCtx.beginPath();
+    poly.forEach((p, i) => {
+      const px = (p.x - c.x) * sc;
+      const py = (p.y - c.y) * sc;
+      if (i === 0) sliverCtx.moveTo(px, py);
+      else sliverCtx.lineTo(px, py);
+    });
+    sliverCtx.closePath();
+
+    const grad = sliverCtx.createLinearGradient(-40, -40, 40, 40);
+    grad.addColorStop(0, '#e0fcff');
+    grad.addColorStop(1, '#22d3ee');
+    sliverCtx.fillStyle = grad;
+    sliverCtx.shadowColor = 'rgba(56, 232, 255, 0.7)';
+    sliverCtx.shadowBlur = 14;
+    sliverCtx.fill();
+    sliverCtx.lineWidth = 2;
+    sliverCtx.strokeStyle = '#ffffff';
+    sliverCtx.stroke();
+  }
+  sliverCtx.restore();
+}
+
+function buildReportText() {
+  const modeLabel = mode === 'daily'
+    ? `${ui().modeDaily} ${dailyInfo.label}`
+    : ui().modeEndless;
+  return ui().report({
+    modeLabel,
+    score: Math.floor(score),
+    time: elapsed.toFixed(1),
+    maxCombo,
+    godCount: godSlices,
+    lowestPct: (lowestRatio * 100).toFixed(1)
+  });
+}
+
+async function copyReport() {
+  const text = buildReportText();
+  const toast = el('copyToast');
+  try {
+    await navigator.clipboard.writeText(text);
+    toast.textContent = ui().copied;
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      toast.textContent = ui().copied;
+    } catch {
+      toast.textContent = ui().copyFail;
+    }
+    ta.remove();
+  }
+}
+
+async function shareReport() {
+  const text = buildReportText();
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: ui().brandTitle,
+        text
+      });
+      return;
+    } catch {}
+  }
+  await copyReport();
+}
+
+// Pointer / Touch Controls
+function onPointerDown(e) {
+  if (dialog.open) return;
+  if (state === 'over') return;
+  if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+
+  if (state === 'ready') {
+    resetWorld(true);
+  }
+
+  dragging = true;
+  activePointerId = e.pointerId;
+  dragStart = screenToWorld(e.clientX, e.clientY);
+  dragCurr = { x: dragStart.x, y: dragStart.y };
+  previewEval = null;
+  try { canvas.setPointerCapture(e.pointerId); } catch {}
+  AudioFX.startCharge();
+}
+
+function onPointerMove(e) {
+  if (!dragging || e.pointerId !== activePointerId) return;
+  dragCurr = screenToWorld(e.clientX, e.clientY);
+  if (Math.hypot(dragCurr.x - dragStart.x, dragCurr.y - dragStart.y) >= 14) {
+    previewEval = Engine.evaluateSlice(island, bombs, dragStart, dragCurr, initialArea);
+    const dist = Math.hypot(dragCurr.x - dragStart.x, dragCurr.y - dragStart.y);
+    AudioFX.updateCharge(dist / 260, Boolean(previewEval && previewEval.valid && previewEval.goldenCount > 0));
+  } else {
+    previewEval = null;
+  }
+}
+
+function onPointerUp(e) {
+  if (!dragging || e.pointerId !== activePointerId) return;
+  dragCurr = screenToWorld(e.clientX, e.clientY);
+  dragging = false;
+  activePointerId = null;
+  AudioFX.stopCharge();
+
+  if (state === 'playing' && dragStart && dragCurr && Math.hypot(dragCurr.x - dragStart.x, dragCurr.y - dragStart.y) >= 14) {
+    executeSlice(dragStart, dragCurr);
+  }
+  dragStart = null;
+  dragCurr = null;
+  previewEval = null;
+}
+
+canvas.addEventListener('pointerdown', onPointerDown);
+canvas.addEventListener('pointermove', onPointerMove);
+canvas.addEventListener('pointerup', onPointerUp);
+canvas.addEventListener('pointercancel', onPointerUp);
+
+// Also allow dragging directly on start overlay background to start immediately
+el('startOverlay').addEventListener('pointerdown', e => {
+  if (e.target.closest('button')) return;
+  resetWorld(true);
+  onPointerDown(e);
+});
+
+el('startBtn').onclick = () => resetWorld(true);
+el('retryBtn').onclick = () => resetWorld(true);
+el('copyBtn').onclick = copyReport;
+el('shareBtn').onclick = shareReport;
+
+el('modeEndless').onclick = () => {
+  if (mode === 'endless') return;
+  mode = 'endless';
+  el('modeEndless').classList.add('active');
+  el('modeDaily').classList.remove('active');
+  resetWorld(state === 'playing');
+};
+
+el('modeDaily').onclick = () => {
+  if (mode === 'daily') return;
+  mode = 'daily';
+  el('modeDaily').classList.add('active');
+  el('modeEndless').classList.remove('active');
+  resetWorld(state === 'playing');
+};
+
+window.addEventListener('keydown', e => {
+  if (dialog.open) return;
+  if (e.code === 'Space' || e.code === 'Enter') {
+    if (state === 'ready' || state === 'over') {
+      e.preventDefault();
+      resetWorld(true);
+    }
+  } else if (e.key === 'm' || e.key === 'M') {
+    AudioFX.toggleMute();
+    updateMuteButton();
+  }
+});
+
+// Simulation step
+function step(rawDt) {
+  const dt = Math.min(0.05, Math.max(0.001, rawDt));
+
+  // Ambient stars always drift
+  for (const s of stars) {
+    s.y += s.sp * dt;
+    if (s.y > 1) {
+      s.y = 0;
+      s.x = Math.random();
+    }
+  }
+
+  if (shakeTime > 0) {
+    shakeTime = Math.max(0, shakeTime - dt);
+    if (shakeTime === 0) shakeMag = 0;
+  }
+
+  // Impact Frame (120ms dramatic freeze)
+  if (impactFreeze > 0) {
+    impactFreeze = Math.max(0, impactFreeze - dt);
+    return;
+  }
+
+  // Bullet-time slow motion while aiming
+  let timeScale = 1.0;
+  if (state === 'playing' && dragging && slowEnergy > 0.04) {
+    timeScale = 0.28;
+    slowEnergy = Math.max(0, slowEnergy - dt * 0.62);
+  } else {
+    slowEnergy = Math.min(1, slowEnergy + dt * 0.85);
+  }
+
+  const gdt = dt * timeScale;
+
+  // Update visual FX
+  for (let i = slashTrails.length - 1; i >= 0; i--) {
+    slashTrails[i].life -= dt;
+    if (slashTrails[i].life <= 0) slashTrails.splice(i, 1);
+  }
+  for (let i = shockwaves.length - 1; i >= 0; i--) {
+    const sw = shockwaves[i];
+    sw.life -= dt;
+    sw.r = sw.maxR * (1 - Math.pow(Math.max(0, sw.life) / sw.maxLife, 2));
+    if (sw.life <= 0) shockwaves.splice(i, 1);
+  }
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vx *= 0.96;
+    p.vy *= 0.96;
+    p.life -= dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.y += ft.vy * dt;
+    ft.life -= dt;
+    if (ft.life <= 0) floatingTexts.splice(i, 1);
+  }
+
+  // Falling pieces physics
+  for (let i = fallingPieces.length - 1; i >= 0; i--) {
+    const fp = fallingPieces[i];
+    fp.age += dt;
+    fp.vy += 290 * dt;
+    fp.centroid.x += fp.vx * dt;
+    fp.centroid.y += fp.vy * dt;
+    fp.ang += fp.angVel * dt;
+    fp.scale = Math.max(0.35, 1 - fp.age * 0.42);
+    fp.alpha = Math.max(0, 1 - fp.age * 0.85);
+
+    if (!fp.blasted && fp.blastDelay >= 0 && fp.age >= fp.blastDelay) {
+      triggerMidairBlast(fp);
+    }
+    if (fp.alpha <= 0.01) fallingPieces.splice(i, 1);
+  }
+
+  if (state !== 'playing') return;
+
+  elapsed += gdt;
+  score += gdt * 12;
+
+  // Gently recenter island toward (0,0) so it never drifts off screen
+  if (island.length >= 3) {
+    const c = Engine.polygonCentroid(island);
+    const pull = 1 - Math.exp(-3.4 * dt);
+    const dx = -c.x * pull;
+    const dy = -c.y * pull;
+    if (Math.hypot(dx, dy) > 0.01) {
+      island = Engine.translatePolygon(island, dx, dy);
+      for (const bm of bombs) {
+        bm.x += dx;
+        bm.y += dy;
+      }
+      if (dragging && dragStart && dragCurr) {
+        previewEval = Engine.evaluateSlice(island, bombs, dragStart, dragCurr, initialArea);
+      }
+    }
+  }
+
+  // Spawn new bombs
+  spawnTimer -= gdt;
+  const maxBombs = elapsed > 38 ? 6 : 5;
+  if (spawnTimer <= 0 && bombs.length < maxBombs) {
+    spawnBomb();
+    const difficulty = Math.min(1, elapsed / 75);
+    spawnTimer = Math.max(1.1, 2.55 - difficulty * 1.25) * (0.85 + rng() * 0.3);
+  } else if (bombs.length === 0 && spawnTimer > 0.45) {
+    spawnTimer = 0.45;
+  }
+
+  // Update bombs & heartbeat
+  let minFuse = Infinity;
+  for (const bm of bombs) {
+    bm.fuse -= gdt;
+    bm.spawnAnim = Math.max(0, bm.spawnAnim - dt * 3.5);
+    if (bm.fuse < minFuse) minFuse = bm.fuse;
+    if (bm.fuse <= 0) {
+      // Detonated on island -> Game Over!
+      shockwaves.push({ x: bm.x, y: bm.y, r: 8, maxR: 260, color: '#ff4d6d', life: 0.55, maxLife: 0.55, width: 7 });
+      spawnParticles(bm.x, bm.y, '#ff4d6d', 36, 240);
+      endGame('bomb');
+      return;
+    }
+  }
+
+  // Refresh slice preview during countdown so golden/GOD timing highlights live!
+  if (dragging && dragStart && dragCurr && Math.hypot(dragCurr.x - dragStart.x, dragCurr.y - dragStart.y) >= 14) {
+    previewEval = Engine.evaluateSlice(island, bombs, dragStart, dragCurr, initialArea);
+  }
+
+  // Heartbeat tick when any bomb <= 1.6s
+  if (minFuse <= 1.6) {
+    const urgency = Math.max(0, Math.min(1, 1 - minFuse / 1.6));
+    const interval = 0.42 - urgency * 0.28;
+    heartbeatTimer -= dt;
+    if (heartbeatTimer <= 0) {
+      AudioFX.playHeartbeat(urgency);
+      heartbeatTimer = interval;
+    }
+  } else {
+    heartbeatTimer = 0;
+  }
+
+  updateHud();
+}
+
+// Rendering
+function drawPolygonPath(c, poly) {
+  if (!poly || poly.length < 3) return;
+  c.beginPath();
+  for (let i = 0; i < poly.length; i++) {
+    if (i === 0) c.moveTo(poly[i].x, poly[i].y);
+    else c.lineTo(poly[i].x, poly[i].y);
+  }
+  c.closePath();
+}
+
+function drawBomb(bm, impactMode) {
+  const ratio = Math.max(0, Math.min(1, bm.fuse / bm.maxFuse));
+  const isGolden = bm.fuse <= Engine.GOLDEN_WINDOW;
+  const isGod = bm.fuse <= Engine.GOD_WINDOW;
+  const baseR = bm.heavy ? 18 : 14;
+  const pulse = isGolden ? (1 + Math.sin(performance.now() * (isGod ? 0.045 : 0.025)) * 0.16) : 1;
+  const pop = 1 + bm.spawnAnim * 0.35;
+  const r = (baseR + (1 - ratio) * 7.5) * pulse * pop;
+
+  ctx.save();
+  ctx.translate(bm.x, bm.y);
+
+  if (impactMode) {
+    ctx.fillStyle = '#000000';
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  // Outer danger halo
+  const haloColor = isGod ? 'rgba(253, 224, 71, 0.55)' : (isGolden ? 'rgba(255, 77, 109, 0.5)' : 'rgba(251, 146, 60, 0.25)');
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 1.48, 0, Math.PI * 2);
+  ctx.fillStyle = haloColor;
+  ctx.fill();
+
+  // Core gradient
+  const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, 2, 0, 0, r);
+  if (isGod) {
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.5, '#fde047');
+    grad.addColorStop(1, '#ff2e63');
+  } else if (isGolden) {
+    grad.addColorStop(0, '#ffe4e6');
+    grad.addColorStop(0.45, '#ff4d6d');
+    grad.addColorStop(1, '#9f1239');
+  } else if (bm.heavy) {
+    grad.addColorStop(0, '#f5d0fe');
+    grad.addColorStop(0.5, '#d946ef');
+    grad.addColorStop(1, '#701a75');
+  } else {
+    grad.addColorStop(0, '#ffedd5');
+    grad.addColorStop(0.5, '#fb923c');
+    grad.addColorStop(1, '#c2410c');
+  }
+
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Countdown ring
+  ctx.beginPath();
+  ctx.arc(0, 0, r + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+  ctx.lineWidth = isGolden ? 3.5 : 2.5;
+  ctx.strokeStyle = isGod ? '#fde047' : (isGolden ? '#ff4d6d' : '#fff7ed');
+  ctx.stroke();
+
+  // Countdown text
+  ctx.fillStyle = '#070b14';
+  ctx.font = `800 ${bm.heavy ? 11 : 10}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(bm.fuse.toFixed(1), 0, 0.5);
+
+  // Weight indicator dots under bomb
+  const dots = bm.heavy ? 3 : 2;
+  ctx.fillStyle = isGod ? '#fde047' : '#ffffff';
+  for (let i = 0; i < dots; i++) {
+    const ox = (i - (dots - 1) / 2) * 6;
+    ctx.beginPath();
+    ctx.arc(ox, r + 10, 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function render() {
+  const impactMode = impactFreeze > 0;
+
+  ctx.save();
+  // Background
+  if (impactMode) {
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, viewW, viewH);
+  } else {
+    ctx.clearRect(0, 0, viewW, viewH);
+
+    // Subtle abyss grid & stars
+    for (const s of stars) {
+      ctx.fillStyle = `rgba(186, 230, 253, ${s.a})`;
+      ctx.beginPath();
+      ctx.arc(s.x * viewW, s.y * viewH, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Danger vignette if any bomb <= 0.8s
+    let urgent = false;
+    for (const bm of bombs) if (bm.fuse <= Engine.GOLDEN_WINDOW) urgent = true;
+    if (urgent && state === 'playing') {
+      const vg = ctx.createRadialGradient(viewW / 2, viewH / 2, Math.min(viewW, viewH) * 0.25, viewW / 2, viewH / 2, Math.max(viewW, viewH) * 0.65);
+      vg.addColorStop(0, 'rgba(255, 77, 109, 0)');
+      vg.addColorStop(1, 'rgba(255, 77, 109, 0.22)');
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, viewW, viewH);
+    }
+  }
+
+  // Camera shake & world transform
+  let sx = 0, sy = 0;
+  if (shakeTime > 0 && shakeMag > 0) {
+    sx = (Math.random() - 0.5) * 2 * shakeMag;
+    sy = (Math.random() - 0.5) * 2 * shakeMag;
+  }
+  ctx.translate(worldCenterX + sx, worldCenterY + sy);
+  ctx.scale(worldScale, worldScale);
+
+  // Reference faint initial ring
+  if (!impactMode) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(56, 232, 255, 0.08)';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([5, 7]);
+    ctx.beginPath();
+    ctx.arc(0, 0, Engine.WORLD_RADIUS, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Falling pieces
+  for (const fp of fallingPieces) {
+    ctx.save();
+    ctx.globalAlpha = fp.alpha;
+    ctx.translate(fp.centroid.x, fp.centroid.y);
+    ctx.rotate(fp.ang);
+    ctx.scale(fp.scale, fp.scale);
+    ctx.translate(-fp.centroid.x, -fp.centroid.y);
+
+    drawPolygonPath(ctx, fp.poly);
+    ctx.fillStyle = impactMode ? '#333333' : 'rgba(255, 77, 109, 0.26)';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = impactMode ? '#ffffff' : 'rgba(255, 77, 109, 0.72)';
+    ctx.stroke();
+
+    for (const bm of fp.bombs) {
+      drawBomb(bm, impactMode);
+    }
+    ctx.restore();
+  }
+
+  // Main Island (or live 0-misjudge preview split!)
+  const hasValidPreview = dragging && previewEval && previewEval.valid && !impactMode;
+  const islandRatio = initialArea > 0 ? Engine.polygonArea(island) / initialArea : 0;
+
+  if (hasValidPreview) {
+    // 1. Draw SURVIVOR (lighter) half glowing bright
+    ctx.save();
+    drawPolygonPath(ctx, previewEval.survivor);
+    const survGrad = ctx.createLinearGradient(-150, -150, 150, 150);
+    survGrad.addColorStop(0, '#ecfeff');
+    survGrad.addColorStop(1, '#38e8ff');
+    ctx.fillStyle = survGrad;
+    ctx.shadowColor = 'rgba(56, 232, 255, 0.65)';
+    ctx.shadowBlur = 22;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+    ctx.restore();
+
+    // 2. Draw FALLING (heavier) half dimmed, slightly sunk, red-tinted with dashed warning
+    ctx.save();
+    ctx.translate(0, 7);
+    drawPolygonPath(ctx, previewEval.falling);
+    ctx.fillStyle = 'rgba(136, 19, 55, 0.52)';
+    ctx.fill();
+    ctx.setLineDash([7, 5]);
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#ff4d6d';
+    ctx.stroke();
+    ctx.restore();
+
+    // Labels on both halves so player NEVER misjudges!
+    const u = ui();
+    const totalW = Math.max(0.001, previewEval.totalWeight);
+    const fallPctW = Math.round((previewEval.fallingWeight / totalW) * 100);
+    const keepPctW = 100 - fallPctW;
+    const keepAreaPct = Math.round(previewEval.survivorRatio * 100);
+
+    const cFall = Engine.polygonCentroid(previewEval.falling);
+    const cKeep = Engine.polygonCentroid(previewEval.survivor);
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    // Falling side badge
+    ctx.fillStyle = 'rgba(7, 11, 20, 0.78)';
+    ctx.beginPath();
+    ctx.roundRect(cFall.x - 42, cFall.y - 16 + 7, 84, 34, 8);
+    ctx.fill();
+    ctx.strokeStyle = '#ff4d6d';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#ff6b81';
+    ctx.font = '800 11px system-ui, sans-serif';
+    ctx.fillText(`▼ ${u.fallTag}`, cFall.x, cFall.y - 4 + 7);
+    ctx.fillStyle = '#fda4af';
+    ctx.font = '700 10px system-ui, sans-serif';
+    ctx.fillText(`⚖ ${fallPctW}%`, cFall.x, cFall.y + 10 + 7);
+
+    // Survivor side badge
+    ctx.fillStyle = 'rgba(7, 11, 20, 0.78)';
+    ctx.beginPath();
+    ctx.roundRect(cKeep.x - 44, cKeep.y - 16, 88, 34, 8);
+    ctx.fill();
+    ctx.strokeStyle = keepAreaPct < 8 ? '#ff4d6d' : '#38e8ff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = keepAreaPct < 8 ? '#ff6b81' : '#67e8f9';
+    ctx.font = '800 11px system-ui, sans-serif';
+    ctx.fillText(`${u.keepTag} → ${keepAreaPct}%`, cKeep.x, cKeep.y - 4);
+    ctx.fillStyle = '#bae6fd';
+    ctx.font = '700 10px system-ui, sans-serif';
+    ctx.fillText(`⚖ ${keepPctW}%`, cKeep.x, cKeep.y + 10);
+    ctx.restore();
+  } else if (island.length >= 3) {
+    // Normal island rendering
+    ctx.save();
+    drawPolygonPath(ctx, island);
+    if (impactMode) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#000000';
+      ctx.stroke();
+    } else {
+      const grad = ctx.createLinearGradient(-160, -160, 160, 160);
+      if (islandRatio < 0.16) {
+        grad.addColorStop(0, '#fff1f2');
+        grad.addColorStop(1, '#fb7185');
+      } else if (islandRatio < 0.32) {
+        grad.addColorStop(0, '#fef9c3');
+        grad.addColorStop(1, '#fbbf24');
+      } else {
+        grad.addColorStop(0, '#ecfeff');
+        grad.addColorStop(0.55, '#67e8f9');
+        grad.addColorStop(1, '#0ea5e9');
+      }
+      ctx.fillStyle = grad;
+      ctx.shadowColor = islandRatio < 0.16 ? 'rgba(255, 77, 109, 0.55)' : 'rgba(56, 232, 255, 0.5)';
+      ctx.shadowBlur = 24;
+      ctx.fill();
+
+      // Subtle inner facet
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      // Center area watermark on island
+      const c = Engine.polygonCentroid(island);
+      ctx.fillStyle = 'rgba(7, 11, 20, 0.28)';
+      ctx.font = '800 22px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${Math.round(islandRatio * 100)}%`, c.x, c.y);
+    }
+    ctx.restore();
+  }
+
+  // Bombs on island
+  for (const bm of bombs) {
+    drawBomb(bm, impactMode);
+  }
+
+  // Active drag blade line
+  if (dragging && dragStart && dragCurr && !impactMode) {
+    const isGod = hasValidPreview && previewEval.godCount > 0;
+    const isGolden = hasValidPreview && previewEval.goldenCount > 0;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(dragStart.x, dragStart.y);
+    ctx.lineTo(dragCurr.x, dragCurr.y);
+    ctx.lineWidth = isGod ? 5 : (isGolden ? 4 : 3);
+    ctx.strokeStyle = isGod ? '#fde047' : (isGolden ? '#fbbf24' : (hasValidPreview ? '#ffffff' : 'rgba(255,255,255,0.45)'));
+    ctx.shadowColor = isGod ? '#fde047' : (isGolden ? '#f59e0b' : '#38e8ff');
+    ctx.shadowBlur = isGod ? 18 : 10;
+    ctx.stroke();
+
+    // Endpoints
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(dragStart.x, dragStart.y, 4, 0, Math.PI * 2);
+    ctx.arc(dragCurr.x, dragCurr.y, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Timing callout near blade midpoint
+    if (isGod || isGolden) {
+      const mx = (dragStart.x + dragCurr.x) * 0.5;
+      const my = (dragStart.y + dragCurr.y) * 0.5 - 22;
+      ctx.shadowBlur = 0;
+      ctx.font = '900 14px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = isGod ? '#fde047' : '#fbbf24';
+      ctx.fillText(isGod ? ui().godTag : ui().healTag, mx, my);
+    }
+    ctx.restore();
+  }
+
+  // Slash trails
+  for (const st of slashTrails) {
+    const t = Math.max(0, st.life / st.maxLife);
+    ctx.save();
+    ctx.globalAlpha = t;
+    ctx.beginPath();
+    ctx.moveTo(st.a.x, st.a.y);
+    ctx.lineTo(st.b.x, st.b.y);
+    ctx.lineWidth = (st.tier === 'god' ? 12 : 6) * t;
+    ctx.strokeStyle = impactMode ? '#ff2e63' : (st.tier === 'god' ? '#fde047' : (st.tier === 'golden' ? '#fbbf24' : '#ffffff'));
+    ctx.shadowColor = st.tier === 'god' ? '#fde047' : '#38e8ff';
+    ctx.shadowBlur = 16;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Shockwaves
+  if (!impactMode) {
+    for (const sw of shockwaves) {
+      const t = Math.max(0, sw.life / sw.maxLife);
+      ctx.save();
+      ctx.globalAlpha = t * 0.85;
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+      ctx.lineWidth = sw.width * t;
+      ctx.strokeStyle = sw.color;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Particles
+    for (const p of particles) {
+      const t = Math.max(0, p.life / p.maxLife);
+      ctx.save();
+      ctx.globalAlpha = t;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * t, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Floating texts
+    for (const ft of floatingTexts) {
+      const t = Math.max(0, ft.life / ft.maxLife);
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, t * 1.5);
+      ctx.font = `900 ${ft.size}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#070b14';
+      ctx.fillText(ft.text, ft.x + 1.5, ft.y + 1.5);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
+  }
+
+  ctx.restore();
+
+  // Bullet-time bar at top of arena when aiming
+  if (state === 'playing' && dragging && !impactMode) {
+    const barW = Math.min(160, viewW * 0.42);
+    const bx = (viewW - barW) * 0.5;
+    const by = 12;
+    ctx.save();
+    ctx.fillStyle = 'rgba(7, 11, 20, 0.72)';
+    ctx.beginPath();
+    ctx.roundRect(bx, by, barW, 6, 3);
+    ctx.fill();
+    ctx.fillStyle = slowEnergy > 0.25 ? '#38e8ff' : '#ff4d6d';
+    ctx.beginPath();
+    ctx.roundRect(bx, by, barW * slowEnergy, 6, 3);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+let lastFrame = performance.now();
+function loop(now) {
+  const dt = (now - lastFrame) / 1000;
+  lastFrame = now;
+  step(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+// Init
+initStars();
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+translate();
+resetWorld(false);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
