@@ -1,4 +1,4 @@
-# 斷崖一刀 LAST SLIVER (`v001 · Beta`)
+# 斷崖一刀 LAST SLIVER (`v002 · Beta`)
 
 **Slice your floating island — the heavier half plunges into the abyss.**  
 **單指劃開浮島，較重的那一半墜落深淵；在炸彈瀕爆瞬間切落，用半空衝擊波把主島撐大回血！**

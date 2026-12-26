@@ -236,14 +236,14 @@
   function evaluateSlice(poly, bombs, a, b, initialArea) {
     const split = splitConvexPolygon(poly, a, b);
     if (!split.valid) {
-      return { valid: false };
+      return { valid: false, reason: 'miss' };
     }
     const baseArea = Math.max(1, initialArea || polygonArea(poly));
     const leftArea = polygonArea(split.left);
     const rightArea = polygonArea(split.right);
     const minPiece = baseArea * 0.008;
     if (leftArea < minPiece || rightArea < minPiece) {
-      return { valid: false };
+      return { valid: false, reason: 'thin', cutSegment: split.cutSegment };
     }
 
     const dx = b.x - a.x;

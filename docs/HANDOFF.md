@@ -1,7 +1,7 @@
 # 專案交接 (`last-sliver`)
 
 ## 目標與使用情境
-- 專案名稱：`last-sliver`（《斷崖一刀 LAST SLIVER》`v001 · Beta`）
+- 專案名稱：`last-sliver`（《斷崖一刀 LAST SLIVER》`v002 · Beta`）
 - 目標：純靜態、零外部相依、桌機與手機單指即玩的幾何切割動作遊戲，核心機制為「較重者墜落＋瀕爆切斷半空衝擊回血＋GOD SLICE 黑白負片定格」。
 
 ## 使用者已確認的偏好、專案例外及原因
@@ -31,10 +31,16 @@ node tools/preview.mjs
 - 正式網址：`https://peterkuo.github.io/last-sliver/`
 
 ## 已測項目與結果、實機待測項目
-- `node --test tools/verify.mjs`：18/18 PASS（含 18 國目錄名驗證）
-- Node 幾何單元測試：覆蓋凸多邊形切割、面積守恆、重量天平（較重側墜落）、膨脹回血凸性與零 NaN 檢查
-- 無頭瀏覽器煙霧測試：確認 `0 console.error`、`0 pageerror`、桌機 `1280×800` 與手機 `390×844` 均 0px 水平溢出
-- 待實機確認：iOS Safari / Android Chrome 實際觸控劃刀手感與 WebAudio 音量平衡
+- `v002`（2026-12-26 依 `docs/REVIEW.md` 修繕）：
+  - **操作容錯（Top 1）**：新增安全取消揮刀機制（拖回起點 24px 取消環、第二指點擊、滑鼠右鍵、`Esc` 鍵皆可取消並繪製取消環提示）；`engine.js` 的 `evaluateSlice` 區分 `reason: 'thin'`／`'miss'`，過薄或未切中改以紅色虛線＋短標回饋，`<8%` 必死切法加註紅線警告；`step()` 重心回中時同步平移 `dragStart`/`dragCurr`；`triggerMidairBlast()` 後清除已引爆的 `piece.bombs`；紫色重核補上雙外環與 `HEAVY`/`重核` 標記。
+  - **純淨頂欄與誠實語系（Top 2 & R100）**：將 `#language` 移入 `<dialog>` 頂部並誠實列出已完整翻譯的語系（`auto`、`en`、`zh-TW`）；`#muteBtn` 改為單色 inline SVG 喇叭（移除 emoji）；`#version` 改為純文字；手機端保留 `by TaiOne`；全按鈕（`.icon-btn`、`.pill`、`.btn-ghost`）落實 `--tap-min: 44px` 並縮減手機端 `--top-gap` 釋放戰場高度。
+  - **零遮罩首刀即教學與防誤觸（Top 3 & R098/R099）**：移除 `#startOverlay` 全螢幕模糊遮罩與三條長文牆，改為首屏直接露出浮島＋暫停倒數引導炸彈＋非阻擋底部 `#startDock`（首刀不限時預覽、鬆手有效斬擊即開局）；激戰中切換模式改為二次點擊確認＋Top Layer Toast（`popover="manual"`）；修復 `shareReport()` 遇到 `AbortError` 時不再誤覆寫剪貼簿，且不支援 `navigator.share` 的桌機自動隱藏重複的 `#shareBtn`。
+- 驗證結果（`v002`）：
+  - `node --test tools/verify.mjs`：18/18 PASS（含 `offline.html` 一致性、18 國目錄名驗證）
+  - `node ../webapp-kit/tools/stability-lint.mjs last-sliver`：PASS（0 error, 0 warn）
+  - `node ../webapp-kit/tools/stability-smoke.mjs last-sliver`：PASS（5/5 gates，含桌機/手機直橫向零溢出與離線自癒）
+  - Node 幾何單元檢核：PASS（覆蓋 `miss` / `thin` / `godCount` 與重量天平判定）
+- 待實機確認：iOS Safari / Android Chrome 實際觸控劃刀、拖回取消環與雙指取消手感
 
 ## 已知限制與下一步
-- v001 Beta 聚焦核心循環與手感；後續可視玩家回饋評估加入音效音量細調、每日排行榜匯出碼或更多特殊核種。
+- v002 Beta 已完成 `docs/REVIEW.md` Top 3 與關鍵 Bug 修繕；後續可視玩家回饋評估加入戰績剪影 PNG 圖卡匯出或更多特殊核種。

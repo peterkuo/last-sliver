@@ -13,9 +13,14 @@ const dialog = document.querySelector('dialog');
 let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
 try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
 
+const SUPPORTED_UI_LANGS = ['en', 'zh-TW'];
+const CANCEL_RADIUS = 24;
+
 el('version').textContent = RELEASE + ' · Beta';
 language.add(new Option('', 'auto'));
-for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+for (const code of SUPPORTED_UI_LANGS) {
+  if (messages[code]) language.add(new Option(messages[code].name, code));
+}
 
 const UI = {
   en: {
@@ -26,14 +31,8 @@ const UI = {
     lblTime: 'TIME',
     lblScore: 'SCORE',
     lblBest: 'BEST',
-    startEyebrow: 'HEAVIER HALF PLUNGES',
-    startTitle: 'LAST SLIVER',
-    startDesc: 'Drag across the floating island to slice it. The heavier side (island + bombs) plunges into the abyss. Cut bombs at ≤ 0.8s so their mid-air blast inflates your island back!',
-    tip1: '⚖️ Preview dims & warns the heavier falling side',
-    tip2: '⚡ Cut ≤ 0.8s = Mid-air blast inflates island',
-    tip3: '✦ Cut ≤ 0.25s = GOD SLICE! Impact freeze + big heal',
+    startTagline: 'Drag across the island — heavier half plunges',
     startBtn: 'PLAY',
-    startHint: 'Or drag directly across the island to begin',
     overTitle: 'SLICE ENDED',
     reasonBomb: 'CORE DETONATED ON ISLAND',
     reasonSmall: 'ISLAND SHRANK BELOW 8%',
@@ -54,8 +53,14 @@ const UI = {
     healTag: '⚡ HEAL!',
     godTag: '✦ GOD SLICE!',
     heavyTag: 'HEAVY',
+    cancelTag: 'CANCEL',
+    cancelledTag: 'CANCELLED',
+    tooThinTag: 'TOO THIN',
+    missTag: 'MISS',
+    fatalTag: 'FATAL < 8%',
+    confirmSwitchMode: 'Game in progress — tap again to switch mode',
     guideRulesTitle: 'How to Play',
-    guideRulesBody: 'Drag across the glowing island to cut it in two. Every bomb adds heavy weight. The heavier half plunges into the abyss. Slice a bomb with ≤ 0.8s left to trigger a mid-air shockwave that inflates your island back; slice at ≤ 0.25s for a GOD SLICE! (impact freeze + huge heal + delays other bombs). Survive above 8% area.',
+    guideRulesBody: 'Drag across the glowing island to cut it in two. Every bomb adds heavy weight (purple HEAVY cores weigh more). The heavier half plunges into the abyss. Drag back to the start ring, tap with a second finger, right-click, or press Esc to cancel a slice. Cut a bomb with ≤ 0.8s left for a mid-air shockwave that inflates your island back; cut at ≤ 0.25s for a GOD SLICE! Survive above 8% area.',
     soundOn: 'Sound On',
     soundOff: 'Muted',
     report: (r) => [
@@ -74,14 +79,8 @@ const UI = {
     lblTime: '存活時間',
     lblScore: '分數',
     lblBest: '最高分',
-    startEyebrow: '較重的那一半墜落深淵',
-    startTitle: '斷崖一刀',
-    startDesc: '單指劃過浮島一刀切開，總重量較重的一側（面積＋炸彈重量）將墜落深淵。在炸彈倒數 ≤ 0.8 秒時切落它，半空衝擊波會把主島撐大回血！',
-    tip1: '⚖️ 劃刀瞄準時微慢動作，較重墜落側會變暗發紅警告',
-    tip2: '⚡ 倒數 ≤ 0.8 秒切落＝半空爆裂撐大主島回血',
-    tip3: '✦ 倒數 ≤ 0.25 秒切落＝GOD SLICE! 黑白定格＋大幅回血＋震退延時',
+    startTagline: '劃開浮島，較重那半墜落深淵',
     startBtn: '開始斬擊',
-    startHint: '或直接按住劃過浮島即可開局',
     overTitle: '斷崖落幕',
     reasonBomb: '爆裂核在島上引爆',
     reasonSmall: '浮島面積低於 8% 崩解',
@@ -102,8 +101,14 @@ const UI = {
     healTag: '⚡ 衝擊回血！',
     godTag: '✦ GOD SLICE!',
     heavyTag: '重核',
+    cancelTag: '取消',
+    cancelledTag: '已取消',
+    tooThinTag: '切面過薄',
+    missTag: '未切中',
+    fatalTag: '切下必崩 (<8%)',
+    confirmSwitchMode: '對局進行中：再點一次確認切換模式',
     guideRulesTitle: '玩法說明',
-    guideRulesBody: '按住拖曳拉出一道直線刀光切開浮島。每顆炸彈都帶有顯著重量，總重量（面積＋炸彈）較重的那一半會墜入深淵。瞄準時進入微慢動作並預覽較重側，絕不誤殺主島。在炸彈倒數 ≤ 0.8 秒時切落它，半空爆裂衝擊波會反向撐大主島回血；≤ 0.25 秒完成極限切斷更會觸發 120ms 黑白負片定格（GOD SLICE!）、大幅回血並將場上其他炸彈震退延時！浮島低於 8% 或炸彈在島上歸零即結束。',
+    guideRulesBody: '按住拖曳拉出一道直線刀光切開浮島。每顆炸彈都帶有顯著重量（紫色「重核」更重），總重量（面積＋炸彈）較重的那一半會墜入深淵。拉刀中途可拖回起點圓環內、第二指點擊、滑鼠右鍵或按 Esc 安全取消。在炸彈倒數 ≤ 0.8 秒時切落它，半空爆裂衝擊波會反向撐大主島回血；≤ 0.25 秒完成極限切斷更會觸發 120ms 黑白負片定格（GOD SLICE!）、大幅回血並將場上其他炸彈震退延時！浮島低於 8% 或炸彈在島上歸零即結束。',
     soundOn: '音效開啟',
     soundOff: '已靜音',
     report: (r) => [
@@ -165,7 +170,49 @@ let dragging = false;
 let activePointerId = null;
 let dragStart = null; // world coords
 let dragCurr = null;  // world coords
+let dragMovedFar = false;
 let previewEval = null;
+
+// Mode switch confirmation (R099) & Top Layer Toast (R098)
+let armedMode = null;
+let armedTimer = null;
+let toastTimer = null;
+
+function clearArmedMode() {
+  armedMode = null;
+  if (armedTimer) {
+    clearTimeout(armedTimer);
+    armedTimer = null;
+  }
+  el('modeEndless').removeAttribute('data-armed');
+  el('modeDaily').removeAttribute('data-armed');
+}
+
+function showToast(msg, tone = 'info', ms = 2200) {
+  const toast = el('appToast');
+  if (!toast) return;
+  toast.textContent = msg;
+  toast.dataset.tone = tone;
+  if (toastTimer) clearTimeout(toastTimer);
+  try {
+    if (typeof toast.showPopover === 'function') {
+      if (!toast.matches(':popover-open')) toast.showPopover();
+    } else {
+      toast.classList.add('is-open');
+    }
+  } catch {
+    toast.classList.add('is-open');
+  }
+  toastTimer = setTimeout(() => {
+    try {
+      if (typeof toast.hidePopover === 'function' && toast.matches(':popover-open')) {
+        toast.hidePopover();
+      }
+    } catch {}
+    toast.classList.remove('is-open');
+    toastTimer = null;
+  }, ms);
+}
 
 // Canvas & viewport mapping
 const canvas = el('arena');
@@ -208,11 +255,11 @@ function saveBest(val) {
 
 function translate() {
   const code = choice || detectLanguage(navigator.languages, navigator.language);
-  const t = messages[code];
+  const t = messages[code] || messages.en;
   document.documentElement.lang = code;
   document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
   language.options[0].textContent = t.auto;
-  language.value = choice || 'auto';
+  language.value = SUPPORTED_UI_LANGS.includes(choice) ? choice : 'auto';
   for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
   for (const node of document.querySelectorAll('[data-text]')) node.textContent = t[node.dataset.text];
 
@@ -224,14 +271,8 @@ function translate() {
   el('lblTime').textContent = u.lblTime;
   el('lblScore').textContent = u.lblScore;
   el('lblBest').textContent = u.lblBest;
-  el('startEyebrow').textContent = u.startEyebrow;
-  el('startTitle').textContent = u.startTitle;
-  el('startDesc').textContent = u.startDesc;
-  el('tip1').textContent = u.tip1;
-  el('tip2').textContent = u.tip2;
-  el('tip3').textContent = u.tip3;
+  el('startTagline').textContent = u.startTagline;
   el('startBtn').textContent = u.startBtn;
-  el('startHint').textContent = u.startHint;
   el('overTitle').textContent = u.overTitle;
   el('overReason').textContent = lastReason === 'small' ? u.reasonSmall : u.reasonBomb;
   el('mScoreLbl').textContent = u.mScoreLbl;
@@ -254,7 +295,7 @@ function translate() {
 function updateMuteButton() {
   const muted = AudioFX.isMuted();
   const btn = el('muteBtn');
-  btn.textContent = muted ? '🔇' : '🔊';
+  btn.dataset.muted = muted ? 'true' : 'false';
   btn.setAttribute('aria-label', muted ? ui().soundOff : ui().soundOn);
 }
 
@@ -377,26 +418,27 @@ function resetWorld(autoStart) {
   activePointerId = null;
   dragStart = null;
   dragCurr = null;
+  dragMovedFar = false;
   previewEval = null;
+  clearArmedMode();
   AudioFX.stopCharge();
 
-  el('copyToast').textContent = '';
   el('overRecord').hidden = true;
   updateLowestBadge();
 
   if (autoStart) {
     state = 'playing';
-    el('startOverlay').hidden = true;
+    el('startDock').hidden = true;
     el('overOverlay').hidden = true;
-    // Spawn opening bomb pair quickly so the weight-balance mechanic shines immediately
+    // Spawn opening bomb quickly so the weight-balance mechanic shines immediately
     spawnBomb(5.2, false, 0.28);
     spawnTimer = 1.15;
   } else {
     state = 'ready';
-    el('startOverlay').hidden = false;
+    el('startDock').hidden = false;
     el('overOverlay').hidden = true;
-    // Decorative preview bomb on idle island
-    spawnBomb(4.6, false, 0.26);
+    // Paused tutorial bomb on idle island — starts ticking only after first slice or PLAY
+    spawnBomb(4.5, false, 0.30);
   }
   updateHud();
 }
@@ -455,7 +497,14 @@ function triggerShake(mag, duration) {
 
 function executeSlice(a, b) {
   const ev = Engine.evaluateSlice(island, bombs, a, b, initialArea);
-  if (!ev.valid) return false;
+  if (!ev.valid) {
+    if (ev.reason === 'thin') {
+      const mx = (a.x + b.x) * 0.5;
+      const my = (a.y + b.y) * 0.5;
+      addFloatingText(mx, my - 10, ui().tooThinTag, '#ff6b81', 15);
+    }
+    return false;
+  }
 
   // Compute separation normal pointing from survivor toward falling half
   const cSurv = Engine.polygonCentroid(ev.survivor);
@@ -570,6 +619,7 @@ function executeSlice(a, b) {
 
 function triggerMidairBlast(piece) {
   piece.blasted = true;
+  piece.bombs = [];
   const isGod = piece.midairTier === 'god';
   const heal = isGod
     ? 0.24 + Math.max(0, piece.godCount - 1) * 0.08 + Math.max(0, piece.goldenCount - piece.godCount) * 0.05
@@ -720,10 +770,9 @@ function buildReportText() {
 
 async function copyReport() {
   const text = buildReportText();
-  const toast = el('copyToast');
   try {
     await navigator.clipboard.writeText(text);
-    toast.textContent = ui().copied;
+    showToast(ui().copied, 'info', 2200);
   } catch {
     const ta = document.createElement('textarea');
     ta.value = text;
@@ -733,9 +782,9 @@ async function copyReport() {
     ta.select();
     try {
       document.execCommand('copy');
-      toast.textContent = ui().copied;
+      showToast(ui().copied, 'info', 2200);
     } catch {
-      toast.textContent = ui().copyFail;
+      showToast(ui().copyFail, 'danger', 2400);
     }
     ta.remove();
   }
@@ -750,25 +799,47 @@ async function shareReport() {
         text
       });
       return;
-    } catch {}
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
   }
   await copyReport();
 }
 
 // Pointer / Touch Controls
+function cancelDrag(showFeedback = false) {
+  if (!dragging) return;
+  const pt = dragStart ? { x: dragStart.x, y: dragStart.y } : null;
+  dragging = false;
+  activePointerId = null;
+  dragStart = null;
+  dragCurr = null;
+  dragMovedFar = false;
+  previewEval = null;
+  AudioFX.stopCharge();
+  if (showFeedback && pt) {
+    addFloatingText(pt.x, pt.y - 14, ui().cancelledTag, '#94a3b8', 15);
+  }
+}
+
 function onPointerDown(e) {
   if (dialog.open) return;
   if (state === 'over') return;
-  if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
 
-  if (state === 'ready') {
-    resetWorld(true);
+  // Second finger touch or right-click cancels active drag safely
+  if (dragging) {
+    if (e.pointerId !== activePointerId || (e.pointerType === 'mouse' && e.button === 2)) {
+      cancelDrag(true);
+    }
+    return;
   }
+  if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
 
   dragging = true;
   activePointerId = e.pointerId;
   dragStart = screenToWorld(e.clientX, e.clientY);
   dragCurr = { x: dragStart.x, y: dragStart.y };
+  dragMovedFar = false;
   previewEval = null;
   try { canvas.setPointerCapture(e.pointerId); } catch {}
   AudioFX.startCharge();
@@ -777,40 +848,67 @@ function onPointerDown(e) {
 function onPointerMove(e) {
   if (!dragging || e.pointerId !== activePointerId) return;
   dragCurr = screenToWorld(e.clientX, e.clientY);
-  if (Math.hypot(dragCurr.x - dragStart.x, dragCurr.y - dragStart.y) >= 14) {
+  const dist = Math.hypot(dragCurr.x - dragStart.x, dragCurr.y - dragStart.y);
+  if (dist >= CANCEL_RADIUS) {
+    dragMovedFar = true;
     previewEval = Engine.evaluateSlice(island, bombs, dragStart, dragCurr, initialArea);
-    const dist = Math.hypot(dragCurr.x - dragStart.x, dragCurr.y - dragStart.y);
     AudioFX.updateCharge(dist / 260, Boolean(previewEval && previewEval.valid && previewEval.goldenCount > 0));
   } else {
     previewEval = null;
+    AudioFX.updateCharge(0.05, false);
   }
 }
 
 function onPointerUp(e) {
   if (!dragging || e.pointerId !== activePointerId) return;
   dragCurr = screenToWorld(e.clientX, e.clientY);
+  const startPt = dragStart;
+  const endPt = dragCurr;
+  const movedFar = dragMovedFar;
+  const dist = startPt && endPt ? Math.hypot(endPt.x - startPt.x, endPt.y - startPt.y) : 0;
+
   dragging = false;
   activePointerId = null;
-  AudioFX.stopCharge();
-
-  if (state === 'playing' && dragStart && dragCurr && Math.hypot(dragCurr.x - dragStart.x, dragCurr.y - dragStart.y) >= 14) {
-    executeSlice(dragStart, dragCurr);
-  }
   dragStart = null;
   dragCurr = null;
+  dragMovedFar = false;
   previewEval = null;
+  AudioFX.stopCharge();
+
+  if (dist < CANCEL_RADIUS) {
+    if (movedFar && startPt) {
+      addFloatingText(startPt.x, startPt.y - 14, ui().cancelledTag, '#94a3b8', 15);
+    }
+    return;
+  }
+
+  if (state === 'ready') {
+    const check = Engine.evaluateSlice(island, bombs, startPt, endPt, initialArea);
+    if (check.valid) {
+      state = 'playing';
+      el('startDock').hidden = true;
+      spawnTimer = 0.85;
+      executeSlice(startPt, endPt);
+    } else if (check.reason === 'thin') {
+      addFloatingText((startPt.x + endPt.x) * 0.5, (startPt.y + endPt.y) * 0.5 - 10, ui().tooThinTag, '#ff6b81', 15);
+    }
+    return;
+  }
+
+  if (state === 'playing' && startPt && endPt) {
+    executeSlice(startPt, endPt);
+  }
 }
 
 canvas.addEventListener('pointerdown', onPointerDown);
 canvas.addEventListener('pointermove', onPointerMove);
 canvas.addEventListener('pointerup', onPointerUp);
-canvas.addEventListener('pointercancel', onPointerUp);
-
-// Also allow dragging directly on start overlay background to start immediately
-el('startOverlay').addEventListener('pointerdown', e => {
-  if (e.target.closest('button')) return;
-  resetWorld(true);
-  onPointerDown(e);
+canvas.addEventListener('pointercancel', () => cancelDrag(false));
+canvas.addEventListener('contextmenu', e => {
+  if (dragging) {
+    e.preventDefault();
+    cancelDrag(true);
+  }
 });
 
 el('startBtn').onclick = () => resetWorld(true);
@@ -818,24 +916,37 @@ el('retryBtn').onclick = () => resetWorld(true);
 el('copyBtn').onclick = copyReport;
 el('shareBtn').onclick = shareReport;
 
-el('modeEndless').onclick = () => {
-  if (mode === 'endless') return;
-  mode = 'endless';
-  el('modeEndless').classList.add('active');
-  el('modeDaily').classList.remove('active');
+function requestModeSwitch(targetMode) {
+  if (mode === targetMode) {
+    clearArmedMode();
+    return;
+  }
+  const activeRun = state === 'playing' && (elapsed > 1.2 || score > 20);
+  if (activeRun && armedMode !== targetMode) {
+    clearArmedMode();
+    armedMode = targetMode;
+    el(targetMode === 'daily' ? 'modeDaily' : 'modeEndless').dataset.armed = 'true';
+    showToast(ui().confirmSwitchMode, 'warn', 3000);
+    armedTimer = setTimeout(clearArmedMode, 3000);
+    return;
+  }
+  clearArmedMode();
+  mode = targetMode;
+  el('modeEndless').classList.toggle('active', mode === 'endless');
+  el('modeDaily').classList.toggle('active', mode === 'daily');
   resetWorld(state === 'playing');
-};
+}
 
-el('modeDaily').onclick = () => {
-  if (mode === 'daily') return;
-  mode = 'daily';
-  el('modeDaily').classList.add('active');
-  el('modeEndless').classList.remove('active');
-  resetWorld(state === 'playing');
-};
+el('modeEndless').onclick = () => requestModeSwitch('endless');
+el('modeDaily').onclick = () => requestModeSwitch('daily');
 
 window.addEventListener('keydown', e => {
   if (dialog.open) return;
+  if (e.key === 'Escape' && dragging) {
+    e.preventDefault();
+    cancelDrag(true);
+    return;
+  }
   if (e.code === 'Space' || e.code === 'Enter') {
     if (state === 'ready' || state === 'over') {
       e.preventDefault();
@@ -944,7 +1055,15 @@ function step(rawDt) {
         bm.y += dy;
       }
       if (dragging && dragStart && dragCurr) {
-        previewEval = Engine.evaluateSlice(island, bombs, dragStart, dragCurr, initialArea);
+        dragStart.x += dx;
+        dragStart.y += dy;
+        dragCurr.x += dx;
+        dragCurr.y += dy;
+        if (Math.hypot(dragCurr.x - dragStart.x, dragCurr.y - dragStart.y) >= CANCEL_RADIUS) {
+          previewEval = Engine.evaluateSlice(island, bombs, dragStart, dragCurr, initialArea);
+        } else {
+          previewEval = null;
+        }
       }
     }
   }
@@ -976,7 +1095,7 @@ function step(rawDt) {
   }
 
   // Refresh slice preview during countdown so golden/GOD timing highlights live!
-  if (dragging && dragStart && dragCurr && Math.hypot(dragCurr.x - dragStart.x, dragCurr.y - dragStart.y) >= 14) {
+  if (dragging && dragStart && dragCurr && Math.hypot(dragCurr.x - dragStart.x, dragCurr.y - dragStart.y) >= CANCEL_RADIUS) {
     previewEval = Engine.evaluateSlice(island, bombs, dragStart, dragCurr, initialArea);
   }
 
@@ -1085,6 +1204,34 @@ function drawBomb(bm, impactMode) {
     ctx.beginPath();
     ctx.arc(ox, r + 10, 2, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  // Heavy core outer ring & clear weight tag (uses UI.heavyTag)
+  if (bm.heavy) {
+    ctx.save();
+    ctx.setLineDash([4, 3]);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = isGod ? '#fde047' : '#e879f9';
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 8.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const label = ui().heavyTag;
+    ctx.font = '800 9px system-ui, sans-serif';
+    const tw = Math.max(30, ctx.measureText(label).width + 10);
+    ctx.fillStyle = 'rgba(112, 26, 117, 0.9)';
+    ctx.beginPath();
+    ctx.roundRect(-tw * 0.5, -r - 22, tw, 15, 5);
+    ctx.fill();
+    ctx.strokeStyle = '#f0abfc';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = '#fae8ff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, 0, -r - 14.5);
+    ctx.restore();
   }
 
   ctx.restore();
@@ -1290,38 +1437,87 @@ function render() {
     drawBomb(bm, impactMode);
   }
 
-  // Active drag blade line
+  // Active drag blade line & cancel zone
   if (dragging && dragStart && dragCurr && !impactMode) {
+    const dragDist = Math.hypot(dragCurr.x - dragStart.x, dragCurr.y - dragStart.y);
+    const inCancelZone = dragDist < CANCEL_RADIUS;
+    const isInvalidSlice = !inCancelZone && previewEval && !previewEval.valid;
+    const isFatalSlice = hasValidPreview && previewEval.survivorRatio < Engine.MIN_SURVIVAL_RATIO;
     const isGod = hasValidPreview && previewEval.godCount > 0;
     const isGolden = hasValidPreview && previewEval.goldenCount > 0;
+
     ctx.save();
+    // Draw origin cancel ring
     ctx.beginPath();
-    ctx.moveTo(dragStart.x, dragStart.y);
-    ctx.lineTo(dragCurr.x, dragCurr.y);
-    ctx.lineWidth = isGod ? 5 : (isGolden ? 4 : 3);
-    ctx.strokeStyle = isGod ? '#fde047' : (isGolden ? '#fbbf24' : (hasValidPreview ? '#ffffff' : 'rgba(255,255,255,0.45)'));
-    ctx.shadowColor = isGod ? '#fde047' : (isGolden ? '#f59e0b' : '#38e8ff');
-    ctx.shadowBlur = isGod ? 18 : 10;
-    ctx.stroke();
-
-    // Endpoints
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(dragStart.x, dragStart.y, 4, 0, Math.PI * 2);
-    ctx.arc(dragCurr.x, dragCurr.y, 5, 0, Math.PI * 2);
+    ctx.arc(dragStart.x, dragStart.y, CANCEL_RADIUS, 0, Math.PI * 2);
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = inCancelZone && dragMovedFar ? 2.2 : 1.3;
+    ctx.strokeStyle = inCancelZone && dragMovedFar ? 'rgba(226, 232, 240, 0.9)' : 'rgba(148, 163, 184, 0.38)';
+    ctx.fillStyle = inCancelZone && dragMovedFar ? 'rgba(15, 23, 42, 0.72)' : 'rgba(15, 23, 42, 0.2)';
     ctx.fill();
+    ctx.stroke();
+    ctx.setLineDash([]);
 
-    // Timing callout near blade midpoint
-    if (isGod || isGolden) {
+    if (inCancelZone) {
+      if (dragMovedFar) {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '800 10px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(ui().cancelTag, dragStart.x, dragStart.y);
+      }
+      ctx.restore();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(dragStart.x, dragStart.y);
+      ctx.lineTo(dragCurr.x, dragCurr.y);
+      if (isInvalidSlice) {
+        ctx.setLineDash([7, 6]);
+        ctx.lineWidth = 2.6;
+        ctx.strokeStyle = '#ff4d6d';
+        ctx.shadowColor = 'rgba(255, 77, 109, 0.45)';
+        ctx.shadowBlur = 8;
+      } else if (isFatalSlice) {
+        ctx.lineWidth = 3.8;
+        ctx.strokeStyle = '#ff4d6d';
+        ctx.shadowColor = '#ff4d6d';
+        ctx.shadowBlur = 14;
+      } else {
+        ctx.lineWidth = isGod ? 5 : (isGolden ? 4 : 3);
+        ctx.strokeStyle = isGod ? '#fde047' : (isGolden ? '#fbbf24' : (hasValidPreview ? '#ffffff' : 'rgba(255,255,255,0.45)'));
+        ctx.shadowColor = isGod ? '#fde047' : (isGolden ? '#f59e0b' : '#38e8ff');
+        ctx.shadowBlur = isGod ? 18 : 10;
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Endpoints
+      ctx.fillStyle = isInvalidSlice || isFatalSlice ? '#ff6b81' : '#ffffff';
+      ctx.beginPath();
+      ctx.arc(dragStart.x, dragStart.y, 4, 0, Math.PI * 2);
+      ctx.arc(dragCurr.x, dragCurr.y, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Timing / Warning callout near blade midpoint
       const mx = (dragStart.x + dragCurr.x) * 0.5;
       const my = (dragStart.y + dragCurr.y) * 0.5 - 22;
       ctx.shadowBlur = 0;
-      ctx.font = '900 14px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillStyle = isGod ? '#fde047' : '#fbbf24';
-      ctx.fillText(isGod ? ui().godTag : ui().healTag, mx, my);
+      if (isInvalidSlice) {
+        ctx.font = '800 12px system-ui, sans-serif';
+        ctx.fillStyle = '#ff6b81';
+        ctx.fillText(previewEval.reason === 'thin' ? ui().tooThinTag : ui().missTag, mx, my);
+      } else if (isFatalSlice) {
+        ctx.font = '900 13px system-ui, sans-serif';
+        ctx.fillStyle = '#ff4d6d';
+        ctx.fillText(ui().fatalTag, mx, my);
+      } else if (isGod || isGolden) {
+        ctx.font = '900 14px system-ui, sans-serif';
+        ctx.fillStyle = isGod ? '#fde047' : '#fbbf24';
+        ctx.fillText(isGod ? ui().godTag : ui().healTag, mx, my);
+      }
+      ctx.restore();
     }
-    ctx.restore();
   }
 
   // Slash trails
@@ -1412,6 +1608,7 @@ function loop(now) {
 }
 
 // Init
+el('shareBtn').hidden = !navigator.share;
 initStars();
 resizeCanvas();
 window.addEventListener('resize', resizeCanvas);

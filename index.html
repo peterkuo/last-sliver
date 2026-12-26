@@ -30,12 +30,22 @@
     <header class="topbar">
       <div class="brand">
         <strong id="brandTitle" dir="auto">LAST SLIVER</strong>
-        <small id="version" class="badge" dir="ltr"></small>
+        <small id="version" class="version-text" dir="ltr"></small>
         <span class="byline" dir="ltr">by TaiOne</span>
       </div>
       <div class="controls">
-        <button id="muteBtn" class="icon-btn" type="button" aria-label="Sound">🔊</button>
-        <select id="language" aria-label="Language"></select>
+        <button id="muteBtn" class="icon-btn" type="button" aria-label="Sound" data-muted="false">
+          <svg class="icon-svg icon-sound-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg class="icon-svg icon-sound-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="22" y1="9" x2="16" y2="15"></line>
+            <line x1="16" y1="9" x2="22" y2="15"></line>
+          </svg>
+        </button>
         <button id="help" class="icon-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
@@ -69,25 +79,10 @@
       <canvas id="arena" width="600" height="600" aria-label="LAST SLIVER Arena"></canvas>
       <div class="lowest-badge" id="lowestBadge" hidden></div>
 
-      <!-- Start Overlay -->
-      <div class="overlay" id="startOverlay">
-        <div class="card">
-          <p class="eyebrow" id="startEyebrow">HEAVIER HALF PLUNGES</p>
-          <h1 class="hero-title" id="startTitle">LAST SLIVER</h1>
-          <p class="hero-desc" id="startDesc">
-            Drag to slice the floating island. The heavier side (island + bombs) falls into the abyss.
-            Cut bombs at ≤ 0.8s so their mid-air blast inflates your island back!
-          </p>
-          <ul class="tips" id="startTips">
-            <li id="tip1">⚖️ Preview dims &amp; warns the heavier falling side</li>
-            <li id="tip2">⚡ Cut ≤ 0.8s = Mid-air blast heals island</li>
-            <li id="tip3">✦ Cut ≤ 0.25s = GOD SLICE! Impact freeze + big heal</li>
-          </ul>
-          <div class="cta-row">
-            <button id="startBtn" class="btn-primary" type="button">PLAY</button>
-          </div>
-          <p class="sub-hint" id="startHint">Or drag directly across the island to begin</p>
-        </div>
+      <!-- Zero-Overlay Start Dock -->
+      <div class="start-dock" id="startDock">
+        <p class="start-tagline" id="startTagline">Drag across the island — heavier half plunges</p>
+        <button id="startBtn" class="btn-primary" type="button">PLAY</button>
       </div>
 
       <!-- Game Over Overlay -->
@@ -127,17 +122,22 @@
             <button id="copyBtn" class="btn-ghost" type="button">Copy Report</button>
             <button id="shareBtn" class="btn-ghost" type="button">Share</button>
           </div>
-          <span class="copy-toast" id="copyToast" role="status" aria-live="polite"></span>
         </div>
       </div>
     </section>
   </main>
+
+  <div id="appToast" class="app-toast" role="status" aria-live="polite" popover="manual"></div>
 
   <dialog aria-labelledby="guide">
     <form method="dialog">
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+    <div class="dialog-lang">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
     <div class="guide-rules" id="guideRules">
       <h3 id="guideRulesTitle">How to Play</h3>
       <p id="guideRulesBody">
